@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Text } from 'react-native';
-import { Chips, errMsg, useLoad } from '../../components/admin';
-import { C } from '../../components/theme';
-import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title } from '../../components/ui';
-import { api } from '../../lib/api';
-import { useAuth } from '../../lib/auth';
+import { Chips, errMsg, useLoad } from '../components/admin';
+import { C } from '../components/theme';
+import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title } from '../components/ui';
+import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
 
 const TYPES = ['Giường nằm 34 chỗ', 'Giường nằm 40 chỗ', 'Limousine 22 phòng', 'Ghế ngồi 29 chỗ', 'Ghế ngồi 45 chỗ'];
 

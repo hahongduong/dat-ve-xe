@@ -6,7 +6,6 @@ import type { MapData } from '../../components/mapHtml';
 import { C } from '../../components/theme';
 import { Badge, Button, Card, ErrorText, KV, Muted, Row, Screen, Title } from '../../components/ui';
 import { api } from '../../lib/api';
-import { useAuth } from '../../lib/auth';
 import { RIDE_STATUS, hhmm, vnd } from '../../lib/format';
 import { useStomp } from '../../lib/realtime';
 import type { LatLng, RideQuote, RideRequest, SimMetrics } from '../../lib/types';
@@ -23,7 +22,6 @@ const PLACES: (LatLng & { name: string })[] = [
 
 export default function Ride() {
   const router = useRouter();
-  const { user } = useAuth();
   const [pickup, setPickup] = useState<LatLng | null>(PLACES[0]);
   const [dropoff, setDropoff] = useState<LatLng | null>(PLACES[4]);
   const [next, setNext] = useState<'pickup' | 'dropoff'>('pickup');
@@ -65,7 +63,6 @@ export default function Ride() {
     loadMine();
     router.push({ pathname: '/ride/[id]', params: { id: r.id } });
   });
-  const canMatch = user?.role === 'ADMIN' || user?.role === 'OPERATOR';
 
   return (
     <Screen>
@@ -105,8 +102,6 @@ export default function Ride() {
         <Muted style={{ fontSize: 12, marginTop: 6, textAlign: 'center' }}>
           Hệ thống ghép bạn với khách cùng hướng, điểm đón trong bán kính 3 km hoặc nằm trên đường đi (lệch ≤ 2 km).
         </Muted>
-        {canMatch && <Button title="⚡ Chạy ghép ngay (quản trị)" kind="secondary" style={{ marginTop: 10 }} loading={busy === 'match'}
-          onPress={() => run('match', async () => { await api.matchNow(); loadMine(); })} />}
       </Card>
 
       {mine.length > 0 && <Title>Chuyến của tôi</Title>}

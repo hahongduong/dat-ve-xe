@@ -18,13 +18,10 @@ function Root() {
       <Stack.Screen name="booking/[id]" options={{ title: 'Đơn đặt vé' }} />
       <Stack.Screen name="track/[tripId]" options={{ title: 'Theo dõi xe' }} />
       <Stack.Screen name="ride/[id]" options={{ title: 'Chuyến xe ghép' }} />
-      <Stack.Screen name="admin/trips" options={{ title: 'Chuyến xe' }} />
-      <Stack.Screen name="admin/revenue" options={{ title: 'Doanh thu' }} />
-      <Stack.Screen name="admin/routes" options={{ title: 'Tuyến đường' }} />
-      <Stack.Screen name="admin/buses" options={{ title: 'Xe' }} />
-      <Stack.Screen name="admin/schedules" options={{ title: 'Lịch chạy' }} />
-      <Stack.Screen name="admin/stops" options={{ title: 'Điểm dừng' }} />
-      <Stack.Screen name="admin/staff" options={{ title: 'Nhân viên' }} />
+      {/* 3 giao dien rieng theo vai tro: khach hang (tabs), nha xe (operator), quan tri (admin) */}
+      <Stack.Screen name="operator" options={{ headerShown: false }} />
+      <Stack.Screen name="manage" options={{ headerShown: false }} />
+      <Stack.Screen name="admin" options={{ headerShown: false }} />
     </Stack>
   );
 }

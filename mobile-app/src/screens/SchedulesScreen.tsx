@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Switch, Text } from 'react-native';
-import { Chips, errMsg, useLoad } from '../../components/admin';
-import { C } from '../../components/theme';
-import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title } from '../../components/ui';
-import { api } from '../../lib/api';
+import { Chips, errMsg, useLoad } from '../components/admin';
+import { C } from '../components/theme';
+import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title } from '../components/ui';
+import { api } from '../lib/api';
 
 export default function Schedules() {
   const list = useLoad(() => api.adminSchedules());

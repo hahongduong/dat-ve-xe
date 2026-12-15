@@ -366,7 +366,7 @@ Trade-off: lô dài hơn kết hợp Hungarian thì **ít xe hơn**, nhưng khá
 | `track/[tripId]` Theo dõi xe | `GET /api/tracking/trips/{id}/eta`, `POST/DELETE /simulate` | `/topic/trips/{id}/location` |
 | `(tabs)/ride`, `ride/[id]` Xe ghép | `/api/ridepool/quote`, `/requests`, `/trips/{id}`, `/simulate/compare` | `/user/queue/ridepool`, `/topic/ridepool/{id}` |
 | `(tabs)/account` | `GET /api/users/me`, `/api/notifications/my` | – |
-| `(tabs)/admin`, `admin/*` Quản trị | `/api/manage/*`, `/api/bookings/reports/revenue`, `POST /api/routes`, `/buses`, `/schedules`, `/stops`, `/api/users` | – |
+| `operator/*` (tab nhà xe), `manage/*` (tuyến, xe, lịch) và `admin/*` (tab quản trị); màn hình dùng chung ở `src/screens/` | `/api/manage/*`, `/api/bookings/reports/revenue`, `POST /api/routes`, `/buses`, `/schedules`, `/stops`, `/api/users` | – |
 
 Bản đồ dùng Leaflet + OpenStreetMap (không cần API key): trên điện thoại nằm trong `react-native-webview`, trên web nằm trong `iframe` (`LeafletMap.web.tsx`). Cập nhật vị trí xe bằng `injectJavaScript`/`postMessage` nên không tải lại bản đồ.
 

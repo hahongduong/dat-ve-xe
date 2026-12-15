@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { C } from '../components/theme';
 import { Button, Card, ErrorText, Field, Muted } from '../components/ui';
-import { useAuth } from '../lib/auth';
+import { areaOf, HOME, useAuth } from '../lib/auth';
 import { getApiUrl, setApiUrl } from '../lib/config';
 
 const DEMO = [
@@ -23,7 +23,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (user) return <Redirect href="/" />;
+  if (user) return <Redirect href={HOME[areaOf(user.role)]} />;
 
   const submit = async () => {
     setBusy(true); setError(null);
@@ -59,7 +59,7 @@ export default function Login() {
           <ErrorText error={error} />
           <Button title={mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'} onPress={submit} loading={busy} />
           {mode === 'login' && <>
-            <Muted style={{ marginTop: 16, marginBottom: 6 }}>Tài khoản demo (mật khẩu Demo@1234):</Muted>
+            <Muted style={{ marginTop: 16, marginBottom: 6 }}>Điền nhanh tài khoản demo (mật khẩu Demo@1234). Sau khi đăng nhập, hệ thống tự nhận đây là khách hàng, nhà xe hay quản trị:</Muted>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {DEMO.map((d) => (
                 <Pressable key={d.email} onPress={() => { setEmail(d.email); setPassword('Demo@1234'); }}

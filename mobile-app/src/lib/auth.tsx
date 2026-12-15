@@ -52,3 +52,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useAuth = () => useContext(Ctx);
+
+/** Moi vai tro mot giao dien rieng: khach hang "/", nha xe "/operator", quan tri "/admin". Tai xe tam dung giao dien khach. */
+export type AppArea = 'customer' | 'operator' | 'admin';
+export const areaOf = (role: string | undefined): AppArea =>
+  role === 'ADMIN' ? 'admin' : role === 'OPERATOR' ? 'operator' : 'customer';
+export const HOME: Record<AppArea, '/' | '/operator' | '/admin'> = { customer: '/', operator: '/operator', admin: '/admin' };

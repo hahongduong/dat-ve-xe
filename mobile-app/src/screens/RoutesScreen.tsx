@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { Chips, errMsg, useLoad } from '../../components/admin';
-import { C, R } from '../../components/theme';
-import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title, s } from '../../components/ui';
-import { api } from '../../lib/api';
-import { duration, vnd } from '../../lib/format';
+import { Chips, errMsg, useLoad } from '../components/admin';
+import { C, R } from '../components/theme';
+import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Title, s } from '../components/ui';
+import { api } from '../lib/api';
+import { duration, vnd } from '../lib/format';
 
 type Draft = { stopId: number; minutes: string; km: string };
 
