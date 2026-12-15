@@ -29,5 +29,5 @@ export const RIDE_STATUS: Record<string, { label: string; color: string }> = {
 };
 export const CANCEL_REASON: Record<string, string> = {
   USER_CANCELLED: 'Bạn đã hủy', HOLD_EXPIRED: 'Quá hạn thanh toán', PAYMENT_FAILED: 'Thanh toán thất bại',
-  SEAT_LOST: 'Ghế đã bị người khác mua', TRIP_CANCELLED: 'Nhà xe hủy chuyến',
+  SEAT_LOST: 'Ghế đã bị người khác mua', SEAT_LOST_AFTER_EXPIRY: 'Ghế đã bị người khác mua', TRIP_CANCELLED: 'Nhà xe hủy chuyến (hoàn toàn bộ tiền)',
 };

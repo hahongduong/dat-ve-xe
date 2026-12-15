@@ -157,6 +157,7 @@ mindmap
 | Topic | Producer | Consumer |
 |---|---|---|
 | `trip.created` | trip | booking |
+| `trip.cancelled` | trip (nhà xe hủy chuyến) | booking (hủy mọi vé của chuyến, vé đã trả tiền được hoàn toàn bộ) |
 | `booking.created` | booking | payment, realtime |
 | `booking.confirmed` | booking | notification, realtime |
 | `booking.cancelled` | booking | payment (hoàn tiền), notification, realtime |
@@ -222,6 +223,8 @@ Tài khoản demo (mật khẩu `Demo@1234`): `admin@`, `nhaxe@` (operatorId = 1
 | `POST /api/bookings/{id}/cancel` | chủ đơn | Hủy (đã thanh toán thì hoàn tiền, chỉ trước giờ chạy 2 tiếng) |
 | `GET /api/bookings/trips/{tripId}/seats?from&to` | công khai | Sơ đồ ghế cho một chặng |
 | `GET /api/bookings/reports/revenue?from&to` | OPERATOR (nhà xe mình), ADMIN (toàn sàn) | Đối soát doanh thu |
+| `GET /api/bookings/manage/trips/{tripId}/passengers` | DRIVER / OPERATOR (cùng nhà xe), ADMIN | Danh sách vé đã xuất của chuyến |
+| `POST /api/bookings/manage/trips/{tripId}/check-in` | DRIVER / OPERATOR (cùng nhà xe), ADMIN | Soát vé theo mã, ghi giờ khách lên xe |
 
 **Chống bán trùng: 2 lớp**
 
@@ -366,6 +369,7 @@ Trade-off: lô dài hơn kết hợp Hungarian thì **ít xe hơn**, nhưng khá
 | `track/[tripId]` Theo dõi xe | `GET /api/tracking/trips/{id}/eta`, `POST/DELETE /simulate` | `/topic/trips/{id}/location` |
 | `(tabs)/ride`, `ride/[id]` Xe ghép | `/api/ridepool/quote`, `/requests`, `/trips/{id}`, `/simulate/compare` | `/user/queue/ridepool`, `/topic/ridepool/{id}` |
 | `(tabs)/account` | `GET /api/users/me`, `/api/notifications/my` | – |
+| `driver/*` (tab tài xế), `drive/[tripId]` (chạy chuyến: GPS, soát vé) | `/api/manage/trips`, `/api/bookings/manage/trips/{id}/*`, `POST /api/tracking/locations` | – |
 | `operator/*` (tab nhà xe), `manage/*` (tuyến, xe, lịch) và `admin/*` (tab quản trị); màn hình dùng chung ở `src/screens/` | `/api/manage/*`, `/api/bookings/reports/revenue`, `POST /api/routes`, `/buses`, `/schedules`, `/stops`, `/api/users` | – |
 
 Bản đồ dùng Leaflet + OpenStreetMap (không cần API key): trên điện thoại nằm trong `react-native-webview`, trên web nằm trong `iframe` (`LeafletMap.web.tsx`). Cập nhật vị trí xe bằng `injectJavaScript`/`postMessage` nên không tải lại bản đồ.

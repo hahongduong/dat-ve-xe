@@ -20,6 +20,9 @@ public final class Repositories {
     public interface BookingRepo extends JpaRepository<Booking, Long> {
         Optional<Booking> findByUserIdAndIdempotencyKey(Long userId, String key);
         List<Booking> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable page);
+        List<Booking> findByTripIdAndStatusIn(Long tripId, java.util.Collection<BookingStatus> statuses);
+        List<Booking> findByTripIdAndStatusOrderByFromStopAsc(Long tripId, BookingStatus status);
+        Optional<Booking> findByTripIdAndTicketCode(Long tripId, String ticketCode);
 
         /**
          * Doi soat doanh thu theo nha xe. Ve da huy boi khach van tinh phi dich vu nen tang giu lai.

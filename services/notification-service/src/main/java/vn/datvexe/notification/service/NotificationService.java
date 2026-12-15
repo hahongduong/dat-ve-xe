@@ -49,6 +49,7 @@ public class NotificationService {
             case "PAYMENT_FAILED" -> "Thanh toan khong thanh cong.";
             case "SEAT_LOST_AFTER_EXPIRY" -> "Ban thanh toan sau khi het thoi gian giu ghe va ghe da co nguoi khac mua.";
             case "USER_CANCELLED" -> "Ban da huy ve.";
+            case "TRIP_CANCELLED" -> "Nha xe da huy chuyen xe nay. Chung toi xin loi vi su bat tien.";
             default -> HtmlUtils.htmlEscape(String.valueOf(e.reason()));
         };
         String html = "<h2>Don #" + e.bookingId() + " da bi huy</h2><p>" + reason + "</p>"

@@ -84,3 +84,6 @@ export type OperatorRevenue = {
 };
 export type RevenueReport = { from: string; to: string; operators: OperatorRevenue[]; totalPlatformRevenue: number; totalOperatorPayout: number };
 export type NewRouteStop = { stopId: number; minutesFromStart: number; kmFromStart: number };
+
+// ---- Tai xe ----
+export type Passenger = { bookingId: number; seatNos: number[]; fromStop: number; toStop: number; ticketCode: string; boardedAt: string | null };

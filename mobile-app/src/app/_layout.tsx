@@ -18,9 +18,11 @@ function Root() {
       <Stack.Screen name="booking/[id]" options={{ title: 'Đơn đặt vé' }} />
       <Stack.Screen name="track/[tripId]" options={{ title: 'Theo dõi xe' }} />
       <Stack.Screen name="ride/[id]" options={{ title: 'Chuyến xe ghép' }} />
-      {/* 3 giao dien rieng theo vai tro: khach hang (tabs), nha xe (operator), quan tri (admin) */}
+      {/* 4 giao dien rieng theo vai tro: khach hang (tabs), nha xe (operator), tai xe (driver), quan tri (admin) */}
       <Stack.Screen name="operator" options={{ headerShown: false }} />
       <Stack.Screen name="manage" options={{ headerShown: false }} />
+      <Stack.Screen name="driver" options={{ headerShown: false }} />
+      <Stack.Screen name="drive" options={{ headerShown: false }} />
       <Stack.Screen name="admin" options={{ headerShown: false }} />
     </Stack>
   );

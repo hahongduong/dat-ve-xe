@@ -74,12 +74,21 @@ public class ManageController {
     /** Chuyen trong 1 ngay (gio Viet Nam). */
     @GetMapping("/trips")
     public List<TripAdminView> trips(CurrentUser u, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        Long op = scope(u);
+        Long op = readScope(u); // tai xe cung xem duoc chuyen cua nha xe minh (chi doc)
         Instant a = date.atStartOfDay(VN).toInstant(), b = date.plusDays(1).atStartOfDay(VN).toInstant();
         return trips.findForManagement(a, b, op).stream()
                 .map(t -> new TripAdminView(t.getId(), t.getRoute().getId(), t.getRoute().getName(), t.getOperatorId(),
                         t.getBus().getPlate(), t.getDepartureTime(), t.getSeatCount(), t.getStatus()))
                 .toList();
+    }
+
+    /** Doc danh sach chuyen: them ca TAI XE (thuoc 1 nha xe), van loc theo operatorId. */
+    private static Long readScope(CurrentUser u) {
+        if (u.has(Roles.DRIVER) && !u.has(Roles.ADMIN) && !u.has(Roles.OPERATOR)) {
+            if (u.operatorId() == null) throw ApiException.forbidden("Tai xe chua gan nha xe");
+            return u.operatorId();
+        }
+        return scope(u);
     }
 
     /** null = toan san (ADMIN), con lai = operatorId cua nhan vien nha xe. */

@@ -44,6 +44,15 @@ public class BookingListeners {
         });
     }
 
+    /** Nha xe huy chuyen -> huy moi don cua chuyen, ve da tra tien duoc hoan toan bo (payment-service nghe booking.cancelled). */
+    @KafkaListener(topics = Topics.TRIP_CANCELLED)
+    public void onTripCancelled(String json) {
+        var e = EventJson.read(json, Events.TripCancelled.class);
+        tx.executeWithoutResult(s -> {
+            if (guard.firstTime(e.eventId(), "trip-cancelled")) saga.onTripCancelled(e.tripId());
+        });
+    }
+
     @KafkaListener(topics = Topics.PAYMENT_SUCCEEDED)
     public void onPaymentSucceeded(String json) {
         var e = EventJson.read(json, Events.PaymentSucceeded.class);

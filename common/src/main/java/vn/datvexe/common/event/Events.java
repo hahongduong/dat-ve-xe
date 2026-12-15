@@ -18,6 +18,10 @@ public final class Events {
     public record TripCreated(String eventId, Instant occurredAt, long tripId, long routeId, long operatorId,
                               int seatCount, int stopCount, Instant departureTime) implements DomainEvent {}
 
+    /** trip-service -> booking-service. Key: tripId. Nha xe huy chuyen -> huy moi ve cua chuyen, hoan TOAN BO tien. */
+    public record TripCancelled(String eventId, Instant occurredAt, long tripId, long operatorId, String reason)
+            implements DomainEvent {}
+
     /** booking-service -> payment-service, realtime. Key: bookingId. Buoc 1 cua Saga dat ve. */
     public record BookingCreated(String eventId, Instant occurredAt, long bookingId, long userId, String userEmail,
                                  long tripId, List<Integer> seatNos, int fromStop, int toStop,

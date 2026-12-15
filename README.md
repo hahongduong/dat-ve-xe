@@ -131,9 +131,10 @@ Màn hình:
 - **Bản đồ theo dõi xe** + ETA, có nút giả lập xe chạy
 - **Xe ghép**: chạm bản đồ chọn điểm đón và trả, báo giá đi riêng / đi ghép, xem lộ trình chung xe với ETA từng điểm
 - Mô phỏng thuật toán ghép xe
-- **3 giao diện riêng theo vai trò** (cả mobile lẫn web, đăng nhập xong tự vào đúng giao diện, vào nhầm khu sẽ bị chuyển về):
+- **4 giao diện riêng theo vai trò** (cả mobile lẫn web, đăng nhập xong tự vào đúng giao diện, vào nhầm khu sẽ bị chuyển về):
   - **Khách hàng** (`/`, màu xanh ngọc): tìm chuyến, vé của tôi, xe ghép, tài khoản
   - **Nhà xe** (`/operator`, màu xanh dương): tổng quan, chuyến xe (hủy chuyến), doanh thu, quản lý tuyến / xe / lịch chạy; chỉ thấy dữ liệu nhà xe mình
+  - **Tài xế** (`/driver`, màu cam): chuyến hôm nay / ngày mai của nhà xe mình, chia sẻ GPS thật của điện thoại, soát vé theo mã, danh sách khách theo điểm đón
   - **Quản trị** (`/admin`, màu xám): tổng quan toàn sàn và các nhà xe, chuyến xe, doanh thu theo nhà xe, điểm dừng, tài khoản nhân viên, chạy ghép xe ngay
 
 ## Kịch bản demo nhanh (5 phút)

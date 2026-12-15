@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.datvexe.booking.domain.Booking;
 import vn.datvexe.booking.domain.BookingStatus;
 import vn.datvexe.booking.domain.Repositories.BookingRepo;
+import vn.datvexe.booking.domain.Repositories.TripInventoryRepo;
 import vn.datvexe.booking.domain.Repositories.TripSeatRepo;
 import vn.datvexe.booking.inventory.SeatHoldStore;
 import vn.datvexe.common.event.Events;
@@ -33,6 +34,7 @@ public class SagaHandler {
     private static final char[] ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
 
     private final BookingRepo bookings;
+    private final TripInventoryRepo inventories;
     private final TripSeatRepo seats;
     private final SeatHoldStore holds;
     private final OutboxWriter outbox;
@@ -45,6 +47,11 @@ public class SagaHandler {
         if (b.getStatus() == BookingStatus.CANCELLED && !"HOLD_EXPIRED".equals(b.getCancelReason())) {
             // Khach da tu huy / thanh toan loi truoc do ma tien van ve -> hoan tien
             publishCancelled(b, true);
+            return;
+        }
+        // Chuyen da bi nha xe huy (don tao dung luc dang huy, roi khach moi tra tien) -> khong xuat ve, hoan toan bo
+        if (inventories.findById(b.getTripId()).map(t -> t.isCancelled()).orElse(false)) {
+            cancelPending(b, TRIP_CANCELLED, true);
             return;
         }
         // 1) Redis: hold con, hoac het han nhung chang van trong?
@@ -67,6 +74,27 @@ public class SagaHandler {
         seatMap.publish(b.getTripId(), b.getSeatNos());
     }
 
+    public static final String TRIP_CANCELLED = "TRIP_CANCELLED";
+
+    /**
+     * Nha xe huy chuyen (trip.cancelled): danh dau chuyen, huy moi don cua chuyen.
+     *  - Don cho thanh toan: huy, nha ghe (chua mat tien).
+     *  - Ve da xuat: huy, tra cho, hoan TOAN BO (loi phia nha xe, khong giu phi dich vu).
+     * Idempotent: chay lai chi gap don da CANCELLED -> bo qua.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public int onTripCancelled(long tripId) {
+        inventories.findById(tripId).ifPresent(t -> t.setCancelled(true));
+        var affected = bookings.findByTripIdAndStatusIn(tripId,
+                java.util.List.of(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED));
+        for (Booking b : affected) {
+            if (b.getStatus() == BookingStatus.CONFIRMED) cancelConfirmed(b, TRIP_CANCELLED);
+            else cancelPending(b, TRIP_CANCELLED);
+        }
+        log.info("Chuyen {} bi huy: da huy {} don", tripId, affected.size());
+        return affected.size();
+    }
+
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public void onPaymentFailed(long bookingId) {
         bookings.findById(bookingId)
@@ -75,10 +103,13 @@ public class SagaHandler {
     }
 
     /** Huy don chua thanh toan: nha ghe tren Redis, khong hoan tien. */
-    public void cancelPending(Booking b, String reason) {
+    public void cancelPending(Booking b, String reason) { cancelPending(b, reason, false); }
+
+    /** refund = true khi tien da ve (vd khach tra tien cho chuyen vua bi nha xe huy). */
+    private void cancelPending(Booking b, String reason, boolean refund) {
         b.setStatus(BookingStatus.CANCELLED);
         b.setCancelReason(reason);
-        publishCancelled(b, false);
+        publishCancelled(b, refund);
         AfterCommit.run(() -> holds.release(b.getTripId(), b.getSeatNos(), b.getHoldId()));
         seatMap.publish(b.getTripId(), b.getSeatNos());
     }

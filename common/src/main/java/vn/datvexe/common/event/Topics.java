@@ -8,6 +8,7 @@ public final class Topics {
     private Topics() {}
 
     public static final String TRIP_CREATED = "trip.created";
+    public static final String TRIP_CANCELLED = "trip.cancelled";
 
     public static final String BOOKING_CREATED = "booking.created";
     public static final String BOOKING_CONFIRMED = "booking.confirmed";

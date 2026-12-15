@@ -3,8 +3,13 @@ package vn.datvexe.trip.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.datvexe.common.event.Events;
+import vn.datvexe.common.event.Topics;
 import vn.datvexe.common.security.Roles;
 import vn.datvexe.common.web.ApiException;
+import vn.datvexe.outbox.OutboxWriter;
+
+import java.time.Instant;
 import vn.datvexe.common.web.CurrentUser;
 import vn.datvexe.trip.api.TripDtos.*;
 import vn.datvexe.trip.domain.*;
@@ -23,6 +28,7 @@ public class ManagementService {
     private final ScheduleRepo schedules;
     private final TripRepo trips;
     private final TripGenerator generator;
+    private final OutboxWriter outbox;
 
     @Transactional
     public IdView createStop(CurrentUser u, CreateStop r) {
@@ -81,7 +87,12 @@ public class ManagementService {
         long op = operatorOf(u);
         Trip t = trips.findById(tripId).orElseThrow(() -> ApiException.notFound("Chuyen xe"));
         if (!u.has(Roles.ADMIN) && t.getOperatorId() != op) throw ApiException.forbidden("Khong phai chuyen cua nha xe ban");
+        if ("CANCELLED".equals(t.getStatus())) return; // bam 2 lan -> khong phat su kien lan nua
+        if (!"SCHEDULED".equals(t.getStatus())) throw ApiException.conflict("TRIP_NOT_CANCELLABLE", "Chi huy duoc chuyen chua chay");
         t.setStatus("CANCELLED");
+        // Cung transaction: booking-service nhan su kien -> huy moi ve cua chuyen, hoan toan bo tien cho khach
+        outbox.append(Topics.TRIP_CANCELLED, t.getId(),
+                new Events.TripCancelled(Events.newId(), Instant.now(), t.getId(), t.getOperatorId(), "TRIP_CANCELLED"));
     }
 
     private long operatorOf(CurrentUser u) {

@@ -59,6 +59,7 @@ public class BookingService {
             if (existing.isPresent()) return view(existing.get());
         }
         TripInventory trip = inventories.findById(r.tripId()).orElseThrow(() -> ApiException.notFound("Chuyen xe"));
+        if (trip.isCancelled()) throw ApiException.conflict("TRIP_NOT_BOOKABLE", "Chuyen da bi nha xe huy");
         List<Integer> seats = r.seatNos().stream().distinct().sorted().toList();
         if (seats.stream().anyMatch(s -> s > trip.getSeatCount())) throw ApiException.badRequest("INVALID_SEAT", "So ghe khong ton tai");
         if (r.toStop() >= trip.getStopCount()) throw ApiException.badRequest("INVALID_SEGMENT", "Diem xuong khong ton tai");

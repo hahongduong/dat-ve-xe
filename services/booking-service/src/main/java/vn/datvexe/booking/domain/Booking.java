@@ -30,6 +30,8 @@ public class Booking {
     private String holdId;
     private Instant holdExpiresAt;
     private String ticketCode;
+    /** Tai xe soat ve luc khach len xe (null = chua len). */
+    private Instant boardedAt;
     private String cancelReason;
     private String idempotencyKey;
     private Instant createdAt = Instant.now();

@@ -15,4 +15,6 @@ public class TripInventory {
     private int seatCount;
     private int stopCount;
     private Instant departureTime;
+    /** Nha xe da huy chuyen (trip.cancelled). */
+    private boolean cancelled;
 }

@@ -97,6 +97,13 @@ export const api = {
     request<{ id: number }>('POST', '/api/stops', s),
   revenue: (from: string, to: string) => request<T.RevenueReport>('GET', '/api/bookings/reports/revenue' + qs({ from, to })),
   staff: () => request<T.User[]>('GET', '/api/users'),
+
+  // ---- Tai xe (va nhan vien cung nha xe) ----
+  passengers: (tripId: number) => request<T.Passenger[]>('GET', `/api/bookings/manage/trips/${tripId}/passengers`),
+  checkIn: (tripId: number, ticketCode: string) =>
+    request<T.Passenger>('POST', `/api/bookings/manage/trips/${tripId}/check-in`, { ticketCode }),
+  sendLocation: (l: { tripId: number; vehicleId: string; lat: number; lng: number; speedKmh: number; heading: number; recordedAt: string }) =>
+    request<{ accepted: boolean }>('POST', '/api/tracking/locations', l),
   createStaff: (u: { email: string; password: string; fullName: string; phone: string; role: string; operatorId: number | null }) =>
     request<T.User>('POST', '/api/users', u),
 };

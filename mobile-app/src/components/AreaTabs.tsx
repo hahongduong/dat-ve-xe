@@ -11,7 +11,7 @@ export const tabIcon = (emoji: string) => ({ focused }: { focused: boolean }) =>
 export type TabDef = { name: string; title: string; icon: string };
 
 /** Nhan loai tai khoan o goc phai tieu de: vai tro lay tu tai khoan (server cap), nguoi dung khong tu chon. */
-const AREA_LABEL: Record<AppArea, string> = { customer: 'Khách hàng', operator: 'Nhà xe', admin: 'Quản trị' };
+const AREA_LABEL: Record<AppArea, string> = { customer: 'Khách hàng', operator: 'Nhà xe', driver: 'Tài xế', admin: 'Quản trị' };
 const AreaBadge = ({ area }: { area: AppArea }) => (
   <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12, marginRight: 14, paddingHorizontal: 8, paddingVertical: 3,
     borderRadius: 99, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' }}>{AREA_LABEL[area]}</Text>

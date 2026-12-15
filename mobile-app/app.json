@@ -24,7 +24,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": { "favicon": "./assets/favicon.png", "output": "single" },
-    "plugins": ["expo-router", "expo-web-browser"],
+    "plugins": ["expo-router", "expo-web-browser",
+      ["expo-location", { "locationWhenInUsePermission": "Dat Ve Xe dung vi tri de gui vi tri xe cho khach theo doi khi tai xe dang chay chuyen." }]],
     "experiments": { "typedRoutes": false }
   }
 }
