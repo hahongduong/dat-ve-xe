@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Dat Ve Xe",
+    "slug": "dat-ve-xe",
+    "scheme": "datvexe",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.datvexe.app",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true } }
+    },
+    "android": {
+      "package": "vn.datvexe.app",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single" },
+    "plugins": ["expo-router", "expo-web-browser"],
+    "experiments": { "typedRoutes": false }
+  }
+}

@@ -1,0 +1,48 @@
+server:
+  port: 8182
+spring:
+  application:
+    name: trip-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3308}/trip_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
+    username: datvexe
+    password: datvexe
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9094}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: trip-service
+      auto-offset-reset: earliest
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+eureka:
+  client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance.prefer-ip-address: true
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling.probability: 1.0
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+app:
+  timezone: Asia/Ho_Chi_Minh
+  trip-generation:
+    days-ahead: 14
+  pricing:
+    weekend-multiplier: 1.10
+    holiday-multiplier: 1.30
+    # Ngay le/Tet (yyyy-MM-dd) - gia tang
+    service-fee-rate: 0.02   # phi dich vu nen tang: 2% gia ve...
+    service-fee-min: 5000    # ...toi thieu 5.000d / ghe
+    holidays: [2026-12-31, 2027-01-01, 2027-02-03, 2027-02-04, 2027-02-05, 2027-02-06, 2027-02-07, 2027-02-08, 2027-02-09, 2027-02-10, 2027-02-11, 2027-04-30, 2027-05-01, 2027-09-02]
+spring.cloud.loadbalancer.cache.ttl: 5s
+eureka.client.registry-fetch-interval-seconds: 5

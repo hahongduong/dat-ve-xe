@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 10s
+scrape_configs:
+  - job_name: datvexe
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - host.docker.internal:8000
+          - host.docker.internal:8181
+          - host.docker.internal:8182
+          - host.docker.internal:8183
+          - host.docker.internal:8184
+          - host.docker.internal:8185
+          - host.docker.internal:8186
+          - host.docker.internal:8187
+          - host.docker.internal:8188

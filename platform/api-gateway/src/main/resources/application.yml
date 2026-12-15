@@ -1,0 +1,82 @@
+server:
+  port: 8000
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns: "*"
+                allowed-methods: "*"
+                allowed-headers: "*"
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin
+          routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates: [ "Path=/api/auth/**,/api/users/**" ]
+            - id: trip-service
+              uri: lb://trip-service
+              predicates: [ "Path=/api/operators/**,/api/stops/**,/api/routes/**,/api/buses/**,/api/schedules/**,/api/trips/**" ]
+            - id: booking-service
+              uri: lb://booking-service
+              predicates: [ "Path=/api/bookings/**" ]
+              filters:
+                # Token bucket tren Redis: 10 req/s, burst 20 moi user -> chong spam dat ve luc cao diem Tet
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@userOrIpKeyResolver}"
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+                - name: CircuitBreaker
+                  args:
+                    name: booking
+                    fallbackUri: forward:/fallback/unavailable
+            - id: payment-service
+              uri: lb://payment-service
+              predicates: [ "Path=/api/payments/**" ]
+            - id: notification-service
+              uri: lb://notification-service
+              predicates: [ "Path=/api/notifications/**" ]
+            - id: tracking-service
+              uri: lb://tracking-service
+              predicates: [ "Path=/api/tracking/**" ]
+            - id: ridepool-service
+              uri: lb://ridepool-service
+              predicates: [ "Path=/api/ridepool/**" ]
+            - id: realtime-ws
+              uri: lb:ws://realtime-service
+              predicates: [ "Path=/ws/**" ]
+            - id: realtime-demo
+              uri: lb://realtime-service
+              predicates: [ "Path=/demo/**" ]
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:doi-secret-nay-khi-deploy-it-nhat-32-ky-tu-nhe}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus,gateway
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling.probability: 1.0
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+# Dev: lam moi danh sach instance nhanh (mac dinh 30s + cache LB 35s)
+spring.cloud.loadbalancer.cache.ttl: 5s
+eureka.client.registry-fetch-interval-seconds: 5
+resilience4j.timelimiter.configs.default.timeout-duration: 5s

@@ -1,0 +1,12 @@
+# Build context chi can ma nguon Java + Maven wrapper
+.git
+.github
+.claude
+mobile-app
+docs
+infra
+**/target
+**/node_modules
+*.md
+.idea
+*.iml

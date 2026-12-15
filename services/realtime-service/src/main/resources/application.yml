@@ -1,0 +1,35 @@
+server:
+  port: 8187
+spring:
+  application:
+    name: realtime-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9094}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: realtime-${random.uuid}
+      auto-offset-reset: latest
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+eureka:
+  client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance.prefer-ip-address: true
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling.probability: 1.0
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+spring.cloud.loadbalancer.cache.ttl: 5s
+eureka.client.registry-fetch-interval-seconds: 5
+app:
+  jwt:
+    secret: ${JWT_SECRET:doi-secret-nay-khi-deploy-it-nhat-32-ky-tu-nhe}
+  realtime:
+    seat-flush-ms: 200       # gom cap nhat ghe moi 200ms
+    location-flush-ms: 1000  # toi da 1 vi tri / giay / chuyen
