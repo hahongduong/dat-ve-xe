@@ -131,6 +131,7 @@ Màn hình:
 - **Bản đồ theo dõi xe** + ETA, có nút giả lập xe chạy
 - **Xe ghép**: chạm bản đồ chọn điểm đón và trả, báo giá đi riêng / đi ghép, xem lộ trình chung xe với ETA từng điểm
 - Mô phỏng thuật toán ghép xe
+- **Nhà xe / Quản trị** (tab "Nhà xe" cho nhân viên nhà xe, chỉ thấy dữ liệu nhà xe mình; tab "Quản trị" cho admin, thấy toàn sàn; dùng tốt trên web): tổng quan, chuyến theo ngày + hủy chuyến, doanh thu đối soát, tuyến, xe, lịch chạy (bật / tắt); admin thêm điểm dừng và tạo tài khoản nhân viên
 
 ## Kịch bản demo nhanh (5 phút)
 

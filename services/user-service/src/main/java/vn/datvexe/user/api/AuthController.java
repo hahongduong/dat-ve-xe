@@ -24,6 +24,12 @@ public class AuthController {
     @GetMapping("/api/users/me")
     public UserView me(CurrentUser user) { return auth.me(user.id()); }
 
+    @GetMapping("/api/users")
+    public java.util.List<UserView> staff(CurrentUser user) {
+        user.require(Roles.ADMIN);
+        return auth.staff();
+    }
+
     @PostMapping("/api/users")
     @ResponseStatus(HttpStatus.CREATED)
     public UserView createStaff(CurrentUser user, @Valid @RequestBody CreateStaffRequest r) {

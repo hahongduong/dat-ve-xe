@@ -32,10 +32,18 @@ public final class Repositories {
 
     public interface ScheduleRepo extends JpaRepository<Schedule, Long> {
         List<Schedule> findByActiveTrue();
+        List<Schedule> findAllByOrderByIdAsc();
+        List<Schedule> findByRouteOperatorIdOrderByIdAsc(Long operatorId);
     }
 
     public interface TripRepo extends JpaRepository<Trip, Long> {
         boolean existsByScheduleIdAndDepartureTime(Long scheduleId, Instant departureTime);
+
+        /** Trang quan tri: chuyen trong khoang thoi gian; operatorId = null -> toan san (ADMIN). */
+        @Query("""
+                SELECT t FROM Trip t WHERE t.departureTime >= :from AND t.departureTime < :to
+                AND (:operatorId IS NULL OR t.operatorId = :operatorId) ORDER BY t.departureTime""")
+        List<Trip> findForManagement(@Param("from") Instant from, @Param("to") Instant to, @Param("operatorId") Long operatorId);
 
         @Query("""
                 SELECT t FROM Trip t WHERE t.route.id IN :routeIds AND t.status = 'SCHEDULED'

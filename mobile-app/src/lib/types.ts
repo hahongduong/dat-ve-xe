@@ -68,3 +68,19 @@ export type BookingUpdate = { type: string; bookingId: number; tripId: number; s
 export type PaymentPush = { bookingId: number; paymentId: number; amount: number; paymentUrl: string };
 export type RidePoolMatchedPush = { requestId: number; poolTripId: number; vehicleId: string; pickupEta: string; coRiders: number };
 export type VehicleLocation = { tripId: number; vehicleId: string; lat: number; lng: number; speedKmh: number; heading: number; occurredAt: string };
+
+// ---- Quan tri (nha xe / admin) ----
+export type Operator = { id: number; name: string; hotline: string; commissionRate: number };
+export type RouteStopView = { order: number; stopId: number; name: string; province: string; minutesFromStart: number; kmFromStart: number };
+export type RouteView = { id: number; operatorId: number; code: string; name: string; pricePerKm: number; stops: RouteStopView[] };
+export type BusView = { id: number; operatorId: number; plate: string; type: string; seatCount: number };
+export type ScheduleView = { id: number; routeId: number; routeName: string; busId: number; busPlate: string; departureTime: string; active: boolean };
+export type TripAdminView = {
+  id: number; routeId: number; routeName: string; operatorId: number; busPlate: string; departureTime: string; seatCount: number; status: string;
+};
+export type OperatorRevenue = {
+  operatorId: number; tickets: number; ticketRevenue: number; serviceFees: number; commission: number;
+  operatorPayout: number; retainedFeesFromCancellations: number; platformRevenue: number;
+};
+export type RevenueReport = { from: string; to: string; operators: OperatorRevenue[]; totalPlatformRevenue: number; totalOperatorPayout: number };
+export type NewRouteStop = { stopId: number; minutesFromStart: number; kmFromStart: number };

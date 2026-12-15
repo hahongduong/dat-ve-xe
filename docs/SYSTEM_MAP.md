@@ -193,6 +193,7 @@ flowchart LR
 | `POST /api/auth/login` | công khai | Đăng nhập, trả JWT |
 | `GET /api/users/me` | đã đăng nhập | Thông tin bản thân |
 | `POST /api/users` | ADMIN | Tạo nhân viên nhà xe / tài xế |
+| `GET /api/users` | ADMIN | Danh sách nhân viên (không gồm khách) |
 
 Tài khoản demo (mật khẩu `Demo@1234`): `admin@`, `nhaxe@` (operatorId = 1), `taixe@`, `khach@` + `datvexe.vn`.
 
@@ -206,6 +207,8 @@ Tài khoản demo (mật khẩu `Demo@1234`): `admin@`, `nhaxe@` (operatorId = 1
 | `POST /api/stops` | ADMIN | Thêm điểm dừng | |
 | `POST /api/routes`, `/api/buses`, `/api/schedules` | OPERATOR | Quản lý của nhà xe (chỉ dữ liệu của nhà xe mình) | |
 | `POST /api/trips/{id}/cancel` | OPERATOR | Hủy chuyến | |
+| `GET /api/manage/routes`, `/buses`, `/schedules`, `/trips?date=` | OPERATOR (nhà xe mình), ADMIN (toàn sàn) | Dữ liệu cho trang quản trị | app |
+| `POST /api/manage/schedules/{id}/active?value=` | OPERATOR, ADMIN | Bật / tắt lịch chạy | app |
 
 **Khái niệm chặng:** tuyến có các điểm dừng `0..n-1`; **chặng k** là đoạn từ điểm k tới điểm k+1. Vé từ điểm `a` tới `b` chiếm các chặng `a..b-1`.
 
@@ -363,6 +366,7 @@ Trade-off: lô dài hơn kết hợp Hungarian thì **ít xe hơn**, nhưng khá
 | `track/[tripId]` Theo dõi xe | `GET /api/tracking/trips/{id}/eta`, `POST/DELETE /simulate` | `/topic/trips/{id}/location` |
 | `(tabs)/ride`, `ride/[id]` Xe ghép | `/api/ridepool/quote`, `/requests`, `/trips/{id}`, `/simulate/compare` | `/user/queue/ridepool`, `/topic/ridepool/{id}` |
 | `(tabs)/account` | `GET /api/users/me`, `/api/notifications/my` | – |
+| `(tabs)/admin`, `admin/*` Quản trị | `/api/manage/*`, `/api/bookings/reports/revenue`, `POST /api/routes`, `/buses`, `/schedules`, `/stops`, `/api/users` | – |
 
 Bản đồ dùng Leaflet + OpenStreetMap (không cần API key): trên điện thoại nằm trong `react-native-webview`, trên web nằm trong `iframe` (`LeafletMap.web.tsx`). Cập nhật vị trí xe bằng `injectJavaScript`/`postMessage` nên không tải lại bản đồ.
 

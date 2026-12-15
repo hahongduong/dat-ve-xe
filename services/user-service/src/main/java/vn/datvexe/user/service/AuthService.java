@@ -63,6 +63,11 @@ public class AuthService {
         return new TokenResponse(t, "Bearer", jwt.ttl().toSeconds(), view(u));
     }
 
+    /** Danh sach nhan vien (nha xe, tai xe, quan tri) - khong gom khach hang. */
+    public List<UserView> staff() {
+        return users.findByRoleNotOrderByIdAsc(Roles.CUSTOMER).stream().map(AuthService::view).toList();
+    }
+
     static UserView view(User u) {
         return new UserView(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getOperatorId());
     }

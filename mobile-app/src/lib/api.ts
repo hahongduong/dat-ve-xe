@@ -78,4 +78,25 @@ export const api = {
   compare: () => request<Record<string, T.SimMetrics>>('GET', '/api/ridepool/simulate/compare' + qs({ requests: 500, windowMinutes: 60 })),
 
   notifications: () => request<T.Notification[]>('GET', '/api/notifications/my'),
+
+  // ---- Quan tri: OPERATOR thay nha xe minh, ADMIN thay toan san ----
+  operators: () => request<T.Operator[]>('GET', '/api/operators'),
+  adminTrips: (date: string) => request<T.TripAdminView[]>('GET', '/api/manage/trips' + qs({ date })),
+  cancelTrip: (id: number) => request<void>('POST', `/api/trips/${id}/cancel`),
+  adminRoutes: () => request<T.RouteView[]>('GET', '/api/manage/routes'),
+  createRoute: (r: { code: string; name: string; pricePerKm: number; stops: T.NewRouteStop[] }) =>
+    request<{ id: number }>('POST', '/api/routes', r),
+  adminBuses: () => request<T.BusView[]>('GET', '/api/manage/buses'),
+  createBus: (b: { plate: string; type: string; seatCount: number }) => request<{ id: number }>('POST', '/api/buses', b),
+  adminSchedules: () => request<T.ScheduleView[]>('GET', '/api/manage/schedules'),
+  createSchedule: (s: { routeId: number; busId: number; departureTime: string }) =>
+    request<{ id: number }>('POST', '/api/schedules', s),
+  setScheduleActive: (id: number, value: boolean) =>
+    request<T.ScheduleView>('POST', `/api/manage/schedules/${id}/active` + qs({ value: String(value) })),
+  createStop: (s: { name: string; province: string; address: string; lat: number; lng: number }) =>
+    request<{ id: number }>('POST', '/api/stops', s),
+  revenue: (from: string, to: string) => request<T.RevenueReport>('GET', '/api/bookings/reports/revenue' + qs({ from, to })),
+  staff: () => request<T.User[]>('GET', '/api/users'),
+  createStaff: (u: { email: string; password: string; fullName: string; phone: string; role: string; operatorId: number | null }) =>
+    request<T.User>('POST', '/api/users', u),
 };
