@@ -10,7 +10,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "vn.datvexe.app",
-      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true } }
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
     },
     "android": {
       "package": "vn.datvexe.app",
@@ -23,9 +27,23 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "favicon": "./assets/favicon.png", "output": "single" },
-    "plugins": ["expo-router", "expo-web-browser",
-      ["expo-location", { "locationWhenInUsePermission": "Dat Ve Xe dung vi tri de gui vi tri xe cho khach theo doi khi tai xe dang chay chuyen." }]],
-    "experiments": { "typedRoutes": false }
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dat Ve Xe dung vi tri de gui vi tri xe cho khach theo doi khi tai xe dang chay chuyen."
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

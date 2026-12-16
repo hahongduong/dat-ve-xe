@@ -10,5 +10,7 @@ public final class Headers {
     public static final String USER_EMAIL = "X-User-Email";
     public static final String USER_ROLES = "X-User-Roles";
     public static final String OPERATOR_ID = "X-Operator-Id";
+    /** IP that cua client (gateway gan, xoa gia tri client tu gui) - dung de chong spam theo IP. */
+    public static final String CLIENT_IP = "X-Client-Ip";
     public static final String IDEMPOTENCY_KEY = "Idempotency-Key";
 }

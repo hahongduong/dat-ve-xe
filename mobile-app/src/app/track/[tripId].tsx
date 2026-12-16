@@ -7,7 +7,7 @@ import { Button, Card, ErrorText, Loading, Muted, Row, Screen, Title } from '../
 import { api } from '../../lib/api';
 import { hhmm } from '../../lib/format';
 import { useStomp } from '../../lib/realtime';
-import type { Eta, TripDetail, VehicleLocation } from '../../lib/types';
+import type { Eta, Trip as TripDetail, VehicleLocation } from '../../lib/types';
 import type { MapData } from '../../components/mapHtml';
 
 export default function Track() {
@@ -30,7 +30,7 @@ export default function Track() {
   const mapData = useMemo<MapData>(() => ({
     lines: trip ? [{ points: trip.stops.map((s) => [s.lat, s.lng] as [number, number]), color: C.primary }] : [],
     markers: [
-      ...(trip?.stops ?? []).map((s) => ({ id: 's' + s.order, lat: s.lat, lng: s.lng, color: C.primary, label: s.name })),
+      ...(trip?.stops ?? []).map((s) => ({ id: 's' + s.order, lat: s.lat, lng: s.lng, color: s.order === 0 ? C.primary : C.accent, label: s.name })),
       ...(bus ? [{ id: 'bus', lat: bus.lat, lng: bus.lng, color: C.accent, kind: 'bus' as const }] : []),
     ],
     fitKey: trip ? 'route' : undefined,
@@ -51,7 +51,7 @@ export default function Track() {
           <Muted>{trip.busPlate}</Muted>
         </Row>
         {bus
-          ? <Muted>🚌 {Math.round(bus.speedKmh)} km/h · cập nhật {hhmm(bus.occurredAt)}{eta ? ` · đã đi ${eta.kmTraveled} km` : ''}</Muted>
+          ? <Muted>Xe {Math.round(bus.speedKmh)} km/h · cập nhật {hhmm(bus.occurredAt)}{eta ? ` · đã đi ${eta.kmTraveled} km` : ''}</Muted>
           : <Muted>Xe chưa phát tín hiệu GPS (chưa khởi hành).</Muted>}
       </Card>
       {eta && eta.upcoming.length > 0 && (

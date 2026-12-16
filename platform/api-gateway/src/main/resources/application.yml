@@ -20,12 +20,37 @@ spring:
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin
           routes:
+            # ---- CHONG SPAM THEO IP (route rieng, khop truoc route chung) ----
+            # Token bucket tren Redis theo IP: cho phep 5 lan lien tiep, sau do ~1 lan / 2 giay.
+            - id: auth-ip-limit
+              uri: lb://user-service
+              order: -10
+              predicates: [ "Path=/api/auth/**", "Method=POST" ]
+              filters:
+                - name: RequestRateLimiter
+                  args: { key-resolver: "#{@ipKeyResolver}", redis-rate-limiter.replenishRate: 1, redis-rate-limiter.burstCapacity: 10, redis-rate-limiter.requestedTokens: 2 }
+            - id: booking-create-ip-limit
+              uri: lb://booking-service
+              order: -10
+              predicates: [ "Path=/api/bookings", "Method=POST" ]
+              filters:
+                - name: RequestRateLimiter
+                  args: { key-resolver: "#{@ipKeyResolver}", redis-rate-limiter.replenishRate: 1, redis-rate-limiter.burstCapacity: 10, redis-rate-limiter.requestedTokens: 2 }
+                - name: CircuitBreaker
+                  args: { name: booking, fallbackUri: "forward:/fallback/unavailable" }
+            - id: ride-request-ip-limit
+              uri: lb://trip-service
+              order: -10
+              predicates: [ "Path=/api/ride-requests", "Method=POST" ]
+              filters:
+                - name: RequestRateLimiter
+                  args: { key-resolver: "#{@ipKeyResolver}", redis-rate-limiter.replenishRate: 1, redis-rate-limiter.burstCapacity: 10, redis-rate-limiter.requestedTokens: 2 }
             - id: user-service
               uri: lb://user-service
               predicates: [ "Path=/api/auth/**,/api/users/**" ]
             - id: trip-service
               uri: lb://trip-service
-              predicates: [ "Path=/api/operators/**,/api/stops/**,/api/routes/**,/api/buses/**,/api/schedules/**,/api/trips/**,/api/manage/**" ]
+              predicates: [ "Path=/api/areas/**,/api/meta/**,/api/trips/**,/api/driver/**,/api/admin/**,/api/ride-requests/**" ]
             - id: booking-service
               uri: lb://booking-service
               predicates: [ "Path=/api/bookings/**" ]

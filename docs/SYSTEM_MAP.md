@@ -1,3 +1,13 @@
+> **Cập nhật (12/2026): chuyển sang mô hình XE GHÉP, chỉ có tài xế.** Các phần nói về nhà xe, xe khách nhiều điểm dừng và ghép xe tự động bên dưới là thiết kế cũ.
+> - trip-service: `areas, drivers, vehicles, routes (+route_areas), schedules, off_days, trips, ride_requests` (migration V4/V5).
+> - Trạng thái chuyến: PLANNED (khách không thấy) → OPEN (tài xế Xác nhận chạy, phát `trip.created`) → PICKING_UP → RUNNING → COMPLETED / CANCELLED (phát `trip.cancelled` nếu đã mở bán).
+> - JWT claim `operatorId` = id hồ sơ tài xế. booking-service đặt 1 chặng (0→1): ghế tự xếp hoặc tự chọn, bao xe, trả **CASH** (xác nhận ngay) / **ONLINE** (Saga cũ).
+> - API mới: `/api/areas, /api/meta, /api/trips/search, /api/trips/{id}/quote, /api/ride-requests/**, /api/driver/**, /api/admin/**`, `/api/bookings/availability`, `/api/bookings/manage/trips/{id}/passengers/**`, các endpoint `.../export` (xlsx). API nội bộ `/internal/drivers/**` (user-service gọi qua Feign, gateway không mở ra ngoài).
+> - Phí nền tảng: chỉ tài xế chịu 2% tiền mỗi chuyến (`drivers.commission_rate` = 0.02, trip V6); khách không trả phí dịch vụ (`serviceFee` luôn 0). Bảng phí dịch vụ / hoa hồng nhà xe bên dưới là thiết kế cũ.
+> - Ảnh GPLX: bảng `driver_documents` (trip V7, ảnh JPG/PNG ≤ 3 MB lưu MEDIUMBLOB). Tài xế `GET/PUT /api/driver/documents/{LICENSE_FRONT|LICENSE_BACK}` (base64), quản trị `GET /api/admin/drivers/{id}/documents`. Duyệt ACTIVE bị chặn (`MISSING_LICENSE_PHOTOS`) nếu thiếu ảnh.
+> - Gateway: header `X-Client-Ip`, rate limit theo IP cho `POST /api/auth/**, /api/bookings, /api/ride-requests`.
+> - ridepool-service (ghép tự động) vẫn còn trong backend nhưng app không dùng nữa.
+
 # 🗺️ SYSTEM MAP: Bản đồ source code và luồng gọi
 
 > Đọc file này **trước** khi đọc code. Nó cho biết file nào làm gì, service nào gọi service nào.

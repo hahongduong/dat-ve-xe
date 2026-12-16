@@ -8,7 +8,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.datvexe.booking.domain.Repositories.BookingRepo;
 import vn.datvexe.booking.domain.Repositories.TripInventoryRepo;
 import vn.datvexe.booking.domain.Repositories.TripSeatRepo;
-import vn.datvexe.booking.domain.TripInventory;
 import vn.datvexe.booking.service.SagaHandler;
 import vn.datvexe.common.event.EventJson;
 import vn.datvexe.common.event.Events;
@@ -33,13 +32,7 @@ public class BookingListeners {
         var e = EventJson.read(json, Events.TripCreated.class);
         tx.executeWithoutResult(s -> {
             if (!guard.firstTime(e.eventId(), "trip-created")) return;
-            TripInventory t = new TripInventory();
-            t.setTripId(e.tripId());
-            t.setOperatorId(e.operatorId());
-            t.setSeatCount(e.seatCount());
-            t.setStopCount(e.stopCount());
-            t.setDepartureTime(e.departureTime());
-            inventories.save(t);
+            inventories.insertIgnore(e.tripId(), e.operatorId(), e.seatCount(), e.stopCount(), e.departureTime());
             seats.initSeats(e.tripId(), e.seatCount());
         });
     }

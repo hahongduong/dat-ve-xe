@@ -1,14 +1,21 @@
 package vn.datvexe.booking.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.datvexe.booking.api.BookingDtos.*;
 import vn.datvexe.booking.service.BookingService;
+import vn.datvexe.booking.service.RevenueService;
+import vn.datvexe.common.export.Xlsx;
 import vn.datvexe.common.web.CurrentUser;
 import vn.datvexe.common.web.Headers;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -16,14 +23,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingController {
     private final BookingService service;
-    private final vn.datvexe.booking.service.RevenueService revenue;
+    private final RevenueService revenue;
 
-    /** Header Idempotency-Key (tuy chon): gui lai cung key -> tra ve dung don cu, khong giu ghe them lan nua. */
+    /** Header Idempotency-Key (tuy chon): gui lai cung key -> tra ve dung don cu. IP lay tu header gateway gan (khong tin client). */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public BookingView create(CurrentUser user, @Valid @RequestBody CreateBookingRequest r,
-                              @RequestHeader(value = Headers.IDEMPOTENCY_KEY, required = false) String key) {
-        return service.create(user, r, key);
+                              @RequestHeader(value = Headers.IDEMPOTENCY_KEY, required = false) String key, HttpServletRequest http) {
+        return service.create(user, r, key, http.getHeader(Headers.CLIENT_IP));
     }
 
     @GetMapping("/my")
@@ -35,18 +42,26 @@ public class BookingController {
     @PostMapping("/{id}/cancel")
     public BookingView cancel(CurrentUser user, @PathVariable long id) { return service.cancel(user, id); }
 
-    /** Doi soat doanh thu (OPERATOR: nha xe minh; ADMIN: toan san). Ngay theo gio Viet Nam. */
+    /** So do ghe (cong khai). */
+    @GetMapping("/trips/{tripId}/seats")
+    public SeatMapView seats(@PathVariable long tripId) { return service.seatMap(tripId); }
+
+    /** So cho trong cua nhieu chuyen (cong khai) - trang ket qua tim kiem. */
+    @GetMapping("/availability")
+    public Availability availability(@RequestParam List<Long> tripIds) { return service.availability(tripIds); }
+
+    /** Thu nhap tai xe (DRIVER: cua minh; ADMIN: toan san). Theo ngay chay, gio Viet Nam. */
     @GetMapping("/reports/revenue")
-    public vn.datvexe.booking.service.RevenueService.RevenueReport revenue(CurrentUser user,
-            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
-            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+    public RevenueService.RevenueReport revenue(CurrentUser user, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return revenue.report(user, from, to);
     }
 
-    /** So do ghe (cong khai). from/to = chang khach muon di; bo trong = ca tuyen. */
-    @GetMapping("/trips/{tripId}/seats")
-    public SeatMapView seats(@PathVariable long tripId, @RequestParam(defaultValue = "0") int from,
-                             @RequestParam(defaultValue = "0") int to) {
-        return service.seatMap(tripId, from, to);
+    /** File Excel: tong hop + chi tiet tung ve. */
+    @GetMapping("/reports/revenue/export")
+    public ResponseEntity<byte[]> export(CurrentUser user, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, Xlsx.disposition("doanh-thu-" + from + "_" + to + ".xlsx"))
+                .header(HttpHeaders.CONTENT_TYPE, Xlsx.CONTENT_TYPE).body(revenue.export(user, from, to));
     }
 }

@@ -14,6 +14,7 @@ import vn.datvexe.common.web.GlobalExceptionHandler;
 import java.time.Duration;
 
 @SpringBootApplication
+@org.springframework.cloud.openfeign.EnableFeignClients
 @Import({GlobalExceptionHandler.class, CurrentUserResolver.class})
 public class UserServiceApplication {
     public static void main(String[] args) { SpringApplication.run(UserServiceApplication.class, args); }

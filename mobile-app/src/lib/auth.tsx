@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { api, setToken } from './api';
+import { api, setToken, type DriverRegister, type Portal } from './api';
 import { loadApiUrl } from './config';
 import { resetRealtime } from './realtime';
 import type { User } from './types';
@@ -8,8 +8,10 @@ import type { User } from './types';
 type AuthState = {
   ready: boolean;
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (r: { email: string; password: string; fullName: string; phone: string }) => Promise<void>;
+  login: (login: string, password: string, portal: Portal) => Promise<User>;
+  register: (r: { email: string; password: string; fullName: string; phone: string }) => Promise<User>;
+  registerDriver: (r: DriverRegister) => Promise<User>;
+  refresh: () => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -26,8 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await loadApiUrl();
       const raw = await AsyncStorage.getItem(KEY);
       if (raw) {
-        const s = JSON.parse(raw) as { token: string };
-        setToken(s.token);
+        setToken((JSON.parse(raw) as { token: string }).token);
         try { setUser(await api.me()); } catch { setToken(null); await AsyncStorage.removeItem(KEY); }
       }
       setReady(true);
@@ -39,13 +40,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(KEY, JSON.stringify({ token }));
     resetRealtime();
     setUser(u);
+    return u;
   };
 
   const value: AuthState = {
     ready,
     user,
-    login: async (email, password) => { const r = await api.login(email, password); await accept(r.accessToken, r.user); },
-    register: async (req) => { const r = await api.register(req); await accept(r.accessToken, r.user); },
+    login: async (l, p, portal) => { const r = await api.login(l, p, portal); return accept(r.accessToken, r.user); },
+    register: async (req) => { const r = await api.register(req); return accept(r.accessToken, r.user); },
+    registerDriver: async (req) => { const r = await api.registerDriver(req); return accept(r.accessToken, r.user); },
+    refresh: async () => { try { setUser(await api.me()); } catch { /* giu phien */ } },
     logout: async () => { setToken(null); await AsyncStorage.removeItem(KEY); resetRealtime(); setUser(null); },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -53,9 +57,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export const useAuth = () => useContext(Ctx);
 
-/** Moi vai tro mot giao dien rieng: khach hang "/", nha xe "/operator", tai xe "/driver", quan tri "/admin". */
-export type AppArea = 'customer' | 'operator' | 'driver' | 'admin';
-export const areaOf = (role: string | undefined): AppArea =>
-  role === 'ADMIN' ? 'admin' : role === 'OPERATOR' ? 'operator' : role === 'DRIVER' ? 'driver' : 'customer';
-export const HOME: Record<AppArea, '/' | '/operator' | '/driver' | '/admin'> = {
-  customer: '/', operator: '/operator', driver: '/driver', admin: '/admin' };
+/** Moi vai tro 1 khu rieng: khach hang "/", tai xe "/driver", quan tri "/admin". */
+export const HOME: Record<string, '/' | '/driver' | '/admin'> = { CUSTOMER: '/', DRIVER: '/driver', ADMIN: '/admin' };

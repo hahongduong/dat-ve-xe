@@ -1,115 +1,119 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, RefreshControl, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Linking, Platform, Text, View } from 'react-native';
 import { QrCode } from '../../components/QrCode';
 import { C } from '../../components/theme';
-import { Badge, Button, Card, ErrorText, KV, Loading, Muted, Screen, Title } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Divider, ErrorText, Icon, KV, Loading, Muted, Notice, Row, Screen, Title } from '../../components/ui';
 import { api } from '../../lib/api';
-import { getApiUrl } from '../../lib/config';
-import { BOOKING_STATUS, CANCEL_REASON, hhmm, vnd } from '../../lib/format';
-import { useStomp } from '../../lib/realtime';
-import type { Booking, BookingUpdate, Payment, PaymentPush, TripDetail } from '../../lib/types';
+import { useLoad } from '../../lib/data';
+import { BOOKING_STATUS, CANCEL_REASON, dayLabel, hhmm, initials, isoDate, RIDE_STATUS, TRIP_STATUS, vnd } from '../../lib/format';
 
-/** Link cong thanh toan do server tao co the la localhost -> doi sang dia chi may chu app dang dung (dien thoai that). */
-const reachable = (url: string) => url.replace(/^https?:\/\/[^/]+/, getApiUrl());
-
-function confirm(title: string, msg: string, onYes: () => void) {
-  if (Platform.OS === 'web') { if (window.confirm(`${title}\n\n${msg}`)) onYes(); return; }
-  Alert.alert(title, msg, [{ text: 'Không' }, { text: 'Đồng ý', style: 'destructive', onPress: onYes }]);
-}
-
-export default function BookingScreen() {
-  const router = useRouter();
-  const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const [b, setB] = useState<Booking | null>(null);
-  const [trip, setTrip] = useState<TripDetail | null>(null);
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const bk = await api.booking(id);
-      setB(bk);
-      api.trip(bk.tripId).then(setTrip).catch(() => {});
-      if (bk.status === 'PENDING_PAYMENT') api.payment(id).then(setPayment).catch(() => {}); // co the chua tao (Kafka bat dong bo)
-    } catch (e) { setError((e as Error).message); }
+export default function BookingDetail() {
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
+  const { data, error, reload } = useLoad(async () => {
+    const b = await api.booking(Number(id));
+    const trip = await api.trip(b.tripId).catch(() => null);
+    return { b, trip };
   }, [id]);
-  useEffect(() => { load(); }, [load]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  // don online dang cho thanh toan: tu cap nhat trang thai
+  useEffect(() => {
+    if (data?.b.status !== 'PENDING_PAYMENT') return;
+    const t = setInterval(reload, 4000); return () => clearInterval(t);
+  }, [data?.b.status]);
 
-  // Saga chay xong (thanh toan -> xac nhan / huy) -> server day ve qua WebSocket, khong can tai lai
-  useStomp<BookingUpdate>('/user/queue/bookings', (u) => { if (u.bookingId === id) load(); });
-  useStomp<PaymentPush>('/user/queue/payments', (p) => { if (p.bookingId === id) load(); });
+  if (!data) return error ? <Screen><ErrorText error={error} /></Screen> : <Loading />;
+  const { b, trip } = data;
+  const st = BOOKING_STATUS[b.status];
+  const left = Math.max(0, Math.floor((new Date(b.holdExpiresAt).getTime() - now) / 1000));
+  const canCancel = b.status === 'PENDING_PAYMENT' || (b.status === 'CONFIRMED' && b.rideStatus === 'WAITING' && new Date(b.departureTime).getTime() - now > 3600_000);
 
   const pay = async () => {
-    let p = payment;
-    if (!p) { try { p = await api.payment(id); setPayment(p); } catch { setError('Đang khởi tạo thanh toán, thử lại sau giây lát'); return; } }
-    await WebBrowser.openBrowserAsync(reachable(p.paymentUrl));
-    load();
+    setErr(null);
+    try {
+      const p = await api.payment(b.id);
+      if (!p.paymentUrl) { setErr('Đang tạo phiên thanh toán, thử lại sau vài giây'); return; }
+      if (Platform.OS === 'web') window.open(p.paymentUrl, '_blank'); else await WebBrowser.openBrowserAsync(p.paymentUrl);
+      reload();
+    } catch (e) { setErr((e as Error).message); }
   };
-  const cancel = () => confirm('Hủy vé?', b?.status === 'CONFIRMED'
-    ? 'Bạn được hoàn tiền vé; phí dịch vụ không hoàn lại. Chỉ hủy được trước giờ chạy 2 tiếng.'
-    : 'Ghế đang giữ sẽ được nhả cho người khác.', async () => {
-    setBusy(true); setError(null);
-    try { setB(await api.cancelBooking(id)); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
-  });
-
-  if (!b) return error ? <Screen><ErrorText error={error} /></Screen> : <Loading />;
-  const st = BOOKING_STATUS[b.status] ?? { label: b.status, color: C.muted };
-  const left = b.holdExpiresAt ? Math.max(0, Math.floor((new Date(b.holdExpiresAt).getTime() - now) / 1000)) : 0;
-  const from = trip?.stops[b.fromStop], to = trip?.stops[b.toStop];
+  const cancel = async () => {
+    setBusy(true); setErr(null);
+    try { await api.cancelBooking(b.id); reload(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
 
   return (
-    <Screen onRefresh={<RefreshControl refreshing={false} onRefresh={load} />}>
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Title>Đơn #{b.id}</Title>
-          <Badge label={st.label} color={st.color} />
-        </View>
-        {trip && <>
-          <Text style={{ fontWeight: '700', color: C.text }}>{trip.routeName}</Text>
-          <Muted>{from?.name} ({hhmm(from?.eta)}) → {to?.name} ({hhmm(to?.eta)})</Muted>
-          <Muted>Xe {trip.busPlate} · Ghế {b.seatNos.join(', ')}</Muted>
-        </>}
+    <Screen>
+      {created && b.status === 'CONFIRMED' && <Notice kind="ok" text="Đặt chỗ thành công! Tài xế sẽ gọi cho bạn trước giờ đón." />}
+      <Card style={{ alignItems: 'center' }}>
+        <Badge label={st.label} color={st.color} />
+        {b.status === 'CONFIRMED' && b.ticketCode ? (
+          <>
+            <View style={{ marginVertical: 14 }}><QrCode value={b.ticketCode} size={170} /></View>
+            <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: 2, color: C.text }}>{b.ticketCode}</Text>
+            <Muted>Đưa mã này cho tài xế khi lên xe</Muted>
+            <View style={{ marginTop: 8 }}><Badge label={RIDE_STATUS[b.rideStatus].label} color={RIDE_STATUS[b.rideStatus].color} /></View>
+          </>
+        ) : b.status === 'PENDING_PAYMENT' ? (
+          <View style={{ alignItems: 'center', marginTop: 10 }}>
+            <Text style={{ fontSize: 28, fontWeight: '800', color: C.warn }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</Text>
+            <Muted>Thời gian giữ chỗ còn lại để thanh toán</Muted>
+            <Button title={`Thanh toán ${vnd(b.amount)}`} icon="card" kind="accent" onPress={pay} style={{ marginTop: 12, minWidth: 240 }} />
+          </View>
+        ) : (
+          <Muted style={{ marginTop: 8 }}>{CANCEL_REASON[b.cancelReason ?? ''] ?? b.cancelReason}{b.refundAmount ? ` · hoàn ${vnd(b.refundAmount)}` : ''}</Muted>
+        )}
       </Card>
 
-      {b.status === 'CONFIRMED' && b.ticketCode && (
-        <Card style={{ alignItems: 'center' }}>
-          <Title>Vé điện tử</Title>
-          <QrCode value={b.ticketCode} size={210} />
-          <Text style={{ fontSize: 20, fontWeight: '800', letterSpacing: 2, marginTop: 10, color: C.text }}>{b.ticketCode}</Text>
-          <Muted>Đưa mã này cho phụ xe khi lên xe</Muted>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Title style={{ flex: 1 }}>{b.routeName}</Title>
+          {trip && <Badge label={TRIP_STATUS[trip.status].label} color={TRIP_STATUS[trip.status].color} />}
+        </Row>
+        <Text style={{ color: C.text, fontWeight: "700" }}>{hhmm(b.departureTime)} · {dayLabel(isoDate(new Date(b.departureTime)))}</Text>
+        <Divider />
+        <Row style={{ gap: 10, alignItems: 'flex-start' }}>
+          <Icon name="ellipse" size={12} color={C.primary} style={{ marginTop: 4 }} />
+          <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.text }}>{b.pickupAreaName}</Text><Muted>{b.pickupAddress}</Muted></View>
+        </Row>
+        <View style={{ width: 2, height: 16, backgroundColor: C.border, marginLeft: 5, marginVertical: 2 }} />
+        <Row style={{ gap: 10, alignItems: 'flex-start' }}>
+          <Icon name="location" size={14} color={C.accent} style={{ marginTop: 3 }} />
+          <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: C.text }}>{b.dropoffAreaName}</Text><Muted>{b.dropoffAddress}</Muted></View>
+        </Row>
+        <Divider />
+        <KV k="Người đi" v={`${b.contactName} · ${b.contactPhone}`} />
+        <KV k={b.wholeCar ? 'Bao xe' : 'Số ghế'} v={b.wholeCar ? `${b.passengers} chỗ` : `${b.passengers} (ghế ${b.seatNos.join(', ')})`} />
+        {b.note ? <KV k="Ghi chú" v={b.note} /> : null}
+        {b.surcharge ? <KV k="Phụ thu đón / trả" v={vnd(b.surcharge)} /> : null}
+        <KV k={b.paymentMethod === 'CASH' ? 'Trả tiền mặt cho tài xế' : 'Đã / cần thanh toán online'} v={vnd(b.amount)} bold color={C.accent} />
+      </Card>
+
+      {trip && (
+        <Card>
+          <Row style={{ gap: 10 }}>
+            <Avatar text={initials(trip.driverName)} color={C.driver} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: C.text }}>{trip.driverName}</Text>
+              <Muted>{trip.vehicleTypeLabel} · {trip.busPlate}{trip.vehicleColor ? ` · ${trip.vehicleColor}` : ''}</Muted>
+            </View>
+            {b.status === 'CONFIRMED' && trip.driverPhone && (
+              <Button small kind="secondary" icon="call" title="Gọi" onPress={() => Linking.openURL(`tel:${trip.driverPhone}`)} />
+            )}
+          </Row>
+          {b.status === 'CONFIRMED' && ['PICKING_UP', 'RUNNING'].includes(trip.status) && (
+            <Button title="Xem xe đang ở đâu" icon="navigate" kind="secondary" style={{ marginTop: 12 }}
+              onPress={() => router.push({ pathname: '/track/[tripId]', params: { tripId: String(trip.id) } })} />
+          )}
         </Card>
       )}
-
-      <Card>
-        <KV k="Giá vé" v={vnd(b.ticketAmount)} />
-        <KV k="Phí dịch vụ" v={vnd(b.serviceFee)} />
-        <KV k="Tổng" v={vnd(b.amount)} bold />
-        {b.status === 'CANCELLED' && <>
-          <KV k="Lý do hủy" v={CANCEL_REASON[b.cancelReason ?? ''] ?? b.cancelReason} />
-          {b.refundAmount != null && Number(b.refundAmount) > 0 && <KV k="Hoàn lại" v={vnd(b.refundAmount)} bold />}
-        </>}
-      </Card>
-
-      <ErrorText error={error} />
-      {b.status === 'PENDING_PAYMENT' && <>
-        <Card style={{ backgroundColor: '#fffbeb', borderColor: '#fde68a' }}>
-          <Text style={{ color: '#92400e', textAlign: 'center' }}>
-            Ghế đang được giữ · còn <Text style={{ fontWeight: '800' }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</Text> để thanh toán
-          </Text>
-        </Card>
-        <Button title={`Thanh toán ${vnd(b.amount)}`} onPress={pay} disabled={left === 0} />
-        <View style={{ height: 10 }} />
-      </>}
-      {b.status === 'CONFIRMED' && <>
-        <Button title="📍 Theo dõi xe trực tiếp" kind="secondary" onPress={() => router.push({ pathname: '/track/[tripId]', params: { tripId: b.tripId } })} />
-        <View style={{ height: 10 }} />
-      </>}
-      {b.status !== 'CANCELLED' && <Button title="Hủy vé" kind="danger" onPress={cancel} loading={busy} />}
+      <ErrorText error={err} />
+      {canCancel && <Button title={b.status === 'PENDING_PAYMENT' ? 'Hủy giữ chỗ' : 'Hủy chỗ'} kind="ghost" icon="close-circle-outline" onPress={cancel} loading={busy} />}
+      {b.status === 'CONFIRMED' && !canCancel && b.rideStatus === 'WAITING' && <Muted style={{ textAlign: 'center' }}>Đã quá hạn hủy trực tuyến (trước giờ đi 1 tiếng). Vui lòng gọi tài xế nếu không đi được.</Muted>}
     </Screen>
   );
 }

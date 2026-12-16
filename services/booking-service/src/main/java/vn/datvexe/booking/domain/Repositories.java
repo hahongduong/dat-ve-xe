@@ -15,6 +15,13 @@ public final class Repositories {
 
     public interface TripInventoryRepo extends JpaRepository<TripInventory, Long> {
         List<TripInventory> findByDepartureTimeAfter(Instant t);
+
+        /** Tao kho ghe neu chua co. Su kien trip.created va don dat dau tien co the toi cung luc -> INSERT IGNORE, khong loi trung khoa. */
+        @Modifying
+        @Query(value = "INSERT IGNORE INTO trip_inventory(trip_id, operator_id, seat_count, stop_count, departure_time, cancelled) " +
+                "VALUES (:tripId, :operatorId, :seatCount, :stopCount, :departureTime, false)", nativeQuery = true)
+        int insertIgnore(@Param("tripId") long tripId, @Param("operatorId") long operatorId, @Param("seatCount") int seatCount,
+                         @Param("stopCount") int stopCount, @Param("departureTime") Instant departureTime);
     }
 
     public interface BookingRepo extends JpaRepository<Booking, Long> {
@@ -23,6 +30,19 @@ public final class Repositories {
         List<Booking> findByTripIdAndStatusIn(Long tripId, java.util.Collection<BookingStatus> statuses);
         List<Booking> findByTripIdAndStatusOrderByFromStopAsc(Long tripId, BookingStatus status);
         Optional<Booking> findByTripIdAndTicketCode(Long tripId, String ticketCode);
+
+        // ---- chong dat ao ----
+        long countByClientIpAndCreatedAtAfter(String ip, Instant after);
+        long countByUserIdAndTripIdAndStatusIn(Long userId, Long tripId, java.util.Collection<BookingStatus> statuses);
+        long countByUserIdAndStatusInAndDepartureTimeAfter(Long userId, java.util.Collection<BookingStatus> statuses, Instant after);
+        long countByUserIdAndCancelReasonAndUpdatedAtAfter(Long userId, String reason, Instant after);
+        long countByUserIdAndRideStatusAndCreatedAtAfter(Long userId, String rideStatus, Instant after);
+
+        // ---- tai xe / quan tri ----
+        List<Booking> findByTripIdAndStatusOrderByIdAsc(Long tripId, BookingStatus status);
+
+        @Query("SELECT b FROM Booking b WHERE b.departureTime >= :from AND b.departureTime < :to AND (:driverId IS NULL OR b.operatorId = :driverId) ORDER BY b.departureTime, b.id")
+        List<Booking> inRange(@Param("from") Instant from, @Param("to") Instant to, @Param("driverId") Long driverId);
 
         /**
          * Doi soat doanh thu theo nha xe. Ve da huy boi khach van tinh phi dich vu nen tang giu lai.
@@ -38,7 +58,7 @@ public final class Repositories {
                        COALESCE(SUM(CASE WHEN status = 'CANCELLED' AND cancel_reason = 'USER_CANCELLED'
                                          AND refund_amount IS NOT NULL THEN service_fee END), 0)
                 FROM bookings
-                WHERE created_at >= :from AND created_at < :to
+                WHERE departure_time >= :from AND departure_time < :to
                   AND (:operatorId IS NULL OR operator_id = :operatorId)
                 GROUP BY operator_id ORDER BY operator_id""", nativeQuery = true)
         List<Object[]> revenue(@Param("from") Instant from, @Param("to") Instant to, @Param("operatorId") Long operatorId);

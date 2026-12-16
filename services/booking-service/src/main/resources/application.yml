@@ -46,7 +46,11 @@ resilience4j:
 app:
   booking:
     hold-ttl: 10m           # giu ghe 10 phut cho thanh toan
-    max-seats-per-booking: 5
-    cancel-before-departure: 2h
+    cancel-before-departure: 1h   # xe ghep: khach huy truoc gio xuat phat 1 tieng
+  anti-spam:
+    max-bookings-per-ip-per-hour: 8
+    max-active-bookings-per-user: 3
+    max-cancels-per-week: 4
+    no-show-limit: 2
 spring.cloud.loadbalancer.cache.ttl: 5s
 eureka.client.registry-fetch-interval-seconds: 5

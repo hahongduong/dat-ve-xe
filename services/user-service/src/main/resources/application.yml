@@ -15,7 +15,7 @@ app:
   jwt:
     secret: ${JWT_SECRET:doi-secret-nay-khi-deploy-it-nhat-32-ky-tu-nhe}
     ttl: 12h
-  seed-demo-users: true
+  # tai khoan demo tao bang migration V2
 eureka:
   client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance.prefer-ip-address: true

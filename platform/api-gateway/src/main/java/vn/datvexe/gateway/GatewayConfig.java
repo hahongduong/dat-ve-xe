@@ -9,7 +9,6 @@ import vn.datvexe.common.security.JwtSupport;
 import vn.datvexe.common.web.Headers;
 
 import java.time.Duration;
-import java.util.Objects;
 
 @Configuration
 public class GatewayConfig {
@@ -24,12 +23,21 @@ public class GatewayConfig {
      * Header X-User-Id o day la header DO GATEWAY GAN (JwtAuthFilter chay truoc, da xoa header gia mao).
      */
     @Bean
+    @org.springframework.context.annotation.Primary
     KeyResolver userOrIpKeyResolver() {
         return exchange -> {
             String uid = exchange.getRequest().getHeaders().getFirst(Headers.USER_ID);
             if (uid != null) return Mono.just("u:" + uid);
-            var addr = exchange.getRequest().getRemoteAddress();
-            return Mono.just("ip:" + (addr == null ? "unknown" : Objects.toString(addr.getAddress().getHostAddress())));
+            return Mono.just("ip:" + ClientIp.of(exchange));
         };
+    }
+
+    /**
+     * Khoa rate-limit CHI theo IP: dung cho dat cho, dang ky / dang nhap, dang yeu cau xe.
+     * 1 may tao nhieu tai khoan ao van chung 1 IP -> van bi chan.
+     */
+    @Bean
+    KeyResolver ipKeyResolver() {
+        return exchange -> Mono.just("ip:" + ClientIp.of(exchange));
     }
 }

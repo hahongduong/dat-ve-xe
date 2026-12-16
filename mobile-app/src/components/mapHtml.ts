@@ -11,7 +11,7 @@ export const MAP_HTML = `<!doctype html><html><head>
 .lbl{background:#fff;border-radius:6px;padding:1px 5px;font:600 11px system-ui;border:1px solid #94a3b8;white-space:nowrap}
 .bus{font-size:22px;line-height:22px;text-align:center;filter:drop-shadow(0 1px 2px #0006)}</style>
 </head><body><div id="m"></div><script>
-var map=L.map('m',{zoomControl:true,attributionControl:true}).setView([10.78,106.70],12);
+var map=L.map('m',{zoomControl:true,attributionControl:true}).setView([21.03,105.85],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
 var layer=L.layerGroup().addTo(map), lastFit=null;
 function send(o){var s=JSON.stringify(o);

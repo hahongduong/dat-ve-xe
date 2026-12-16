@@ -24,6 +24,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorBody> handleValidation(MethodArgumentNotValidException e) {
         Map<String, String> fields = e.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(f -> f.getField(), f -> String.valueOf(f.getDefaultMessage()), (a, b) -> a));
-        return ResponseEntity.badRequest().body(new ErrorBody(Instant.now(), 400, "VALIDATION_FAILED", "Du lieu khong hop le", fields));
+        String first = e.getBindingResult().getFieldErrors().stream().findFirst()
+                .map(f -> f.getField() + ": " + f.getDefaultMessage()).orElse("");
+        return ResponseEntity.badRequest().body(new ErrorBody(Instant.now(), 400, "VALIDATION_FAILED",
+                "Dữ liệu không hợp lệ" + (first.isEmpty() ? "" : " (" + first + ")"), fields));
+    }
+
+    /** JSON sai dinh dang / sai kieu (vd ngay khong hop le). */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorBody> handleUnreadable(Exception e) {
+        return ResponseEntity.badRequest().body(new ErrorBody(Instant.now(), 400, "BAD_REQUEST", "Dữ liệu gửi lên không đúng định dạng", Map.of()));
     }
 }

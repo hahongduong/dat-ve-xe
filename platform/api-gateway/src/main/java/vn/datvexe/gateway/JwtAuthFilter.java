@@ -21,6 +21,7 @@ import java.util.List;
  * Xac thuc JWT tap trung tai gateway.
  * 1. LUON xoa header X-User-* client tu gui len (chong gia mao danh tinh).
  * 2. Neu co Bearer token hop le -> gan X-User-Id, X-User-Email, X-User-Roles, X-Operator-Id.
+ * 2b. Gan X-Client-Ip = IP that cua client (xoa gia tri client tu gui).
  * 3. Duong dan khong public ma khong co token hop le -> 401.
  * Phan quyen chi tiet (role) do tung service tu kiem tra.
  */
@@ -35,13 +36,12 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         if (path.startsWith("/api/auth/")) return true;
         if (path.startsWith("/api/payments/callback") || path.startsWith("/api/payments/mock-gateway")) return true;
         if (path.startsWith("/ws") || path.startsWith("/demo") || path.startsWith("/actuator")) return true;
-        if (path.startsWith("/api/ridepool/simulate")) return true;
         if (method == HttpMethod.GET) {
-            return path.startsWith("/api/trips") || path.startsWith("/api/routes") || path.startsWith("/api/stops")
-                    || path.startsWith("/api/bookings/trips/") // so do ghe
-                    || path.startsWith("/api/tracking/trips/")
-                    || path.startsWith("/api/ridepool/quote") || path.startsWith("/api/ridepool/trips/")
-                    || path.startsWith("/api/ridepool/vehicles");
+            return path.startsWith("/api/trips/") || path.equals("/api/areas") || path.equals("/api/meta")
+                    || path.equals("/api/ride-requests/estimate")
+                    || path.startsWith("/api/bookings/trips/")      // so do ghe
+                    || path.equals("/api/bookings/availability")    // so cho trong
+                    || path.startsWith("/api/tracking/trips/");
         }
         return false;
     }
@@ -54,7 +54,10 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             h.remove(Headers.USER_EMAIL);
             h.remove(Headers.USER_ROLES);
             h.remove(Headers.OPERATOR_ID);
+            h.remove(Headers.CLIENT_IP);
         });
+        // IP that cua client (do gateway xac dinh, client khong gia mao duoc) -> cac service chong spam theo IP
+        b.header(Headers.CLIENT_IP, ClientIp.of(exchange));
 
         String auth = req.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         boolean authenticated = false;

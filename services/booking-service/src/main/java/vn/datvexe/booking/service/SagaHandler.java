@@ -58,6 +58,15 @@ public class SagaHandler {
         Integer lost = holds.confirmCheck(b.getTripId(), b.getSeatNos(), b.getSegmentMask(), b.getHoldId());
         // 2) MySQL (nguon su that): UPDATE ... WHERE (sold_mask & mask) = 0
         if (lost != null) { markSeatLost(b); return; }
+        confirmSeats(b);
+    }
+
+    /**
+     * Ghi ban ghe tren MySQL (nguon su that) + xuat ve. Dung cho ve thanh toan online xong va ve TIEN MAT (xac nhan ngay).
+     * Ghe da bi ban -> SeatLostException, transaction cua nguoi goi rollback toan bo.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void confirmSeats(Booking b) {
         for (int s : b.getSeatNos()) {
             if (seats.markSold(b.getTripId(), s, b.getSegmentMask()) != 1) {
                 // Nem loi -> rollback TOAN BO (ke ca ghe da mark truoc do). Listener goi markSeatLost trong transaction moi.
@@ -77,7 +86,7 @@ public class SagaHandler {
     public static final String TRIP_CANCELLED = "TRIP_CANCELLED";
 
     /**
-     * Nha xe huy chuyen (trip.cancelled): danh dau chuyen, huy moi don cua chuyen.
+     * Tai xe / quan tri huy chuyen (trip.cancelled): danh dau chuyen, huy moi don cua chuyen.
      *  - Don cho thanh toan: huy, nha ghe (chua mat tien).
      *  - Ve da xuat: huy, tra cho, hoan TOAN BO (loi phia nha xe, khong giu phi dich vu).
      * Idempotent: chay lai chi gap don da CANCELLED -> bo qua.
@@ -125,6 +134,8 @@ public class SagaHandler {
     }
 
     private void publishCancelled(Booking b, boolean refund) {
+        // Ve tien mat chua thu tien -> khong co gi de hoan
+        if (b.isCash() && !b.isCashCollected()) refund = false;
         b.setRefundAmount(refund ? refundAmount(b) : null);
         outbox.append(Topics.BOOKING_CANCELLED, b.getId(), new Events.BookingCancelled(Events.newId(), Instant.now(),
                 b.getId(), b.getUserId(), b.getUserEmail(), b.getTripId(), b.getCancelReason(), refund, b.getRefundAmount()));

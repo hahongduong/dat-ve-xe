@@ -37,12 +37,16 @@ app:
   timezone: Asia/Ho_Chi_Minh
   trip-generation:
     days-ahead: 14
+  confirm:
+    max-days-ahead: 3        # tai xe chi xac nhan chay trong vong 3 ngay truoc gio xuat phat
+    min-minutes-before: 15
   pricing:
-    weekend-multiplier: 1.10
-    holiday-multiplier: 1.30
-    # Ngay le/Tet (yyyy-MM-dd) - gia tang
-    service-fee-rate: 0.02   # phi dich vu nen tang: 2% gia ve...
-    service-fee-min: 5000    # ...toi thieu 5.000d / ghe
-    holidays: [2026-12-31, 2027-01-01, 2027-02-03, 2027-02-04, 2027-02-05, 2027-02-06, 2027-02-07, 2027-02-08, 2027-02-09, 2027-02-10, 2027-02-11, 2027-04-30, 2027-05-01, 2027-09-02]
+    holiday-multiplier: 1.30 # Le / Tet: tai xe xe ghep thuong tang gia
+    shared-per-km: 1600      # goi y gia di ghep theo yeu cau: d/km/nguoi
+    private-per-km4: 11000   # bao xe <= 4 khach
+    private-per-km7: 13000
+    private-per-km9: 16000
+    private-per-km16: 20000
+    holidays: [2026-12-31, 2027-01-01, 2027-02-05, 2027-02-06, 2027-02-07, 2027-02-08, 2027-02-09, 2027-02-10, 2027-02-11, 2027-04-16, 2027-04-30, 2027-05-01, 2027-09-02]
 spring.cloud.loadbalancer.cache.ttl: 5s
 eureka.client.registry-fetch-interval-seconds: 5

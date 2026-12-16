@@ -1,89 +1,82 @@
-// Kieu du lieu khop voi DTO (record Java) cua cac service backend.
-export type LatLng = { lat: number; lng: number };
+// Kieu du lieu khop voi API backend (xe ghep, chi con khach hang / tai xe / quan tri).
+export type Role = 'CUSTOMER' | 'DRIVER' | 'ADMIN';
 
-export type User = { id: number; email: string; fullName: string; phone: string; role: string; operatorId: number | null };
+export type User = {
+  id: number; email: string; fullName: string; phone: string | null; role: Role; operatorId: number | null;
+  status: 'ACTIVE' | 'PENDING' | 'REJECTED' | 'LOCKED'; statusNote: string | null; createdAt: string; lastLoginAt: string | null;
+};
 export type TokenResponse = { accessToken: string; tokenType: string; expiresInSeconds: number; user: User };
 
-export type StopInfo = { id: number; name: string; province: string; address: string; lat: number; lng: number };
+export type Area = { id: number; province: string; name: string; description: string | null; lat: number; lng: number; active: boolean };
+export type Option = { code: string; label: string; value: number; note: string | null };
+export type Meta = { vehicleTypes: Option[]; licenseClasses: Option[]; amenities: Option[]; provinces: string[] };
 
-export type TripSearchResult = {
-  tripId: number; routeId: number; routeName: string; operatorId: number; busType: string; seatCount: number;
-  fromStop: number; fromStopName: string; boardAt: string; toStop: number; toStopName: string; arriveAt: string;
-  km: number; price: number; serviceFee: number; totalPerSeat: number;
-};
+export type RouteArea = { areaId: number; areaName: string; province: string; description: string | null; side: 'PICKUP' | 'DROPOFF';
+  surcharge: number; lat: number; lng: number };
 
-export type TripStop = { order: number; stopId: number; name: string; province: string; lat: number; lng: number; kmFromStart: number; eta: string };
-export type TripDetail = {
-  tripId: number; routeId: number; routeName: string; operatorId: number; busPlate: string; busType: string;
-  seatCount: number; departureTime: string; status: string; stops: TripStop[];
+export type Trip = {
+  id: number; tripId: number; routeId: number; routeName: string; originProvince: string; destinationProvince: string;
+  driverId: number; driverName: string; driverPhone: string | null;
+  vehicleId: number; busPlate: string; busType: string; vehicleTypeLabel: string; vehicleModel: string | null; vehicleColor: string | null;
+  amenities: string[]; seatCount: number;
+  departureTime: string; pickupUntil: string; arriveAt: string; durationMinutes: number; distanceKm: number;
+  seatPrice: number; wholeCarPrice: number | null;
+  status: 'PLANNED' | 'OPEN' | 'PICKING_UP' | 'RUNNING' | 'COMPLETED' | 'CANCELLED';
+  scheduleId: number | null; note: string | null;
+  pickupAreas: RouteArea[]; dropoffAreas: RouteArea[];
+  stops: { order: number; name: string; lat: number; lng: number; eta: string }[];
 };
-
-export type Quote = {
-  tripId: number; fromStop: number; toStop: number; km: number; basePrice: number; multiplier: number;
-  pricePerSeat: number; reasons: string[]; tripStatus: string; boardAt: string; operatorId: number;
-  serviceFeePerSeat: number; totalPerSeat: number; commissionRate: number;
-};
-
-export type Seat = { seatNo: number; available: boolean; soldMask: number; heldMask: number };
-export type SeatMap = {
-  tripId: number; seatCount: number; stopCount: number; fromStop: number; toStop: number;
-  segmentMask: number; availableCount: number; seats: Seat[];
-};
-/** Su kien realtime /topic/trips/{id}/seats (SeatMapChanged, da gop theo lo 200ms). */
-export type SeatState = { seatNo: number; soldMask: number; heldMask: number };
 
 export type Booking = {
-  id: number; tripId: number; seatNos: number[]; fromStop: number; toStop: number;
-  ticketAmount: number; serviceFee: number; amount: number; status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED' | string;
-  holdExpiresAt: string | null; ticketCode: string | null; cancelReason: string | null; refundAmount: number | null; createdAt: string;
-};
-export type Payment = { id: number; bookingId: number; amount: number; status: string; paymentUrl: string; providerTxnId: string | null; createdAt: string };
-
-export type StopEta = { order: number; name: string; remainingKm: number; scheduledAt: string; eta: string; delayMinutes: number | null };
-export type Eta = {
-  tripId: number; vehicleId: string; lat: number; lng: number; speedKmh: number; kmTraveled: number;
-  offRouteKm: number; lastSeen: string; upcoming: StopEta[];
+  id: number; tripId: number; seatNos: number[]; passengers: number; wholeCar: boolean; routeName: string; departureTime: string;
+  pickupAreaId: number; pickupAreaName: string; pickupAddress: string;
+  dropoffAreaId: number; dropoffAreaName: string; dropoffAddress: string;
+  contactName: string; contactPhone: string; note: string | null;
+  surcharge: number; ticketAmount: number; serviceFee: number; amount: number;
+  paymentMethod: 'CASH' | 'ONLINE'; cashCollected: boolean;
+  status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED'; rideStatus: 'WAITING' | 'PICKED_UP' | 'DROPPED_OFF' | 'NO_SHOW';
+  holdExpiresAt: string; ticketCode: string | null; cancelReason: string | null; refundAmount: number | null; createdAt: string;
 };
 
-export type RideQuote = { distanceKm: number; soloFare: number; poolFare: number; platformFee: number };
+export type SeatMap = { tripId: number; seatCount: number; availableCount: number; seats: { seatNo: number; available: boolean }[] };
+export type Payment = { id: number; bookingId: number; amount: number; status: string; paymentUrl: string | null };
+
+export type Estimate = { distanceKm: number; suggestedPrice: number; minPrice: number; durationMinutes: number };
 export type RideRequest = {
-  id: number; status: 'OPEN' | 'MATCHED' | 'EXPIRED' | 'CANCELLED' | string;
-  pickupLat: number; pickupLng: number; dropoffLat: number; dropoffLng: number;
-  earliestPickup: string; latestPickup: string; passengers: number; distanceKm: number; fare: number;
-  poolTripId: number | null; pickupEta: string | null; createdAt: string;
+  id: number; status: 'OPEN' | 'ACCEPTED' | 'PICKED_UP' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+  contactName: string; contactPhone: string; pickupArea: Area; pickupAddress: string; dropoffArea: Area; dropoffAddress: string;
+  departureTime: string; passengers: number; privateCar: boolean; distanceKm: number; price: number; note: string | null;
+  driver: { driverId: number; fullName: string; phone: string; plate: string; vehicleType: string; vehicleModel: string; vehicleColor: string | null } | null;
+  acceptedAt: string | null; cancelReason: string | null; createdAt: string;
 };
-export type PoolStop = { requestId: number; type: 'PICKUP' | 'DROPOFF'; lat: number; lng: number; eta: string };
-export type PoolTrip = {
-  id: number; vehicleId: string; status: string; departAt: string; totalKm: number; totalMinutes: number; riders: number; stops: PoolStop[];
-};
-export type SimMetrics = {
-  requests: number; vehiclesUsed: number; vehiclesSavedPct: number; sharedPct: number; kmSavedPct: number;
-  avgDetourPct: number; p95DetourPct: number; avgAddedMinutes: number; computeMillis: number;
-};
-export type Notification = { id: number; channel: string; type: string; title: string; status: string; createdAt: string };
 
-// ---- Tin nhan realtime (STOMP) ----
-export type SeatBatch = { tripId: number; seats: SeatState[] };
-export type BookingUpdate = { type: string; bookingId: number; tripId: number; status: string; ticketCode: string | null; reason: string | null };
-export type PaymentPush = { bookingId: number; paymentId: number; amount: number; paymentUrl: string };
-export type RidePoolMatchedPush = { requestId: number; poolTripId: number; vehicleId: string; pickupEta: string; coRiders: number };
+export type Vehicle = { id: number; plate: string; type: string; typeLabel: string; seatCount: number; brandModel: string; color: string | null;
+  manufactureYear: number | null; status: 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'; registrationExpiry: string; insuranceExpiry: string;
+  amenities: string[]; issue: string | null };
+export type VehicleInput = { plate: string; type: string; brandModel: string; color?: string; manufactureYear?: number;
+  registrationExpiry: string; insuranceExpiry: string; amenities: string[] };
+export type DriverProfile = { id: number; userId: number; fullName: string; phone: string; licenseClass: string; licenseLabel: string;
+  licenseNumber: string; licenseExpiry: string; status: 'PENDING' | 'ACTIVE' | 'LOCKED'; commissionRate: number; createdAt: string;
+  vehicles: Vehicle[] };
+export type RouteView = { id: number; name: string; originProvince: string; destinationProvince: string; distanceKm: number;
+  durationMinutes: number; seatPrice: number; wholeCarPrice: number | null; active: boolean; pickupAreas: RouteArea[]; dropoffAreas: RouteArea[] };
+export type RouteInput = { originProvince: string; destinationProvince: string; distanceKm: number; durationMinutes: number;
+  seatPrice: number; wholeCarPrice: number | null; pickupAreas: { areaId: number; surcharge: number }[];
+  dropoffAreas: { areaId: number; surcharge: number }[]; createReturn: boolean };
+export type Schedule = { id: number; routeId: number; routeName: string; vehicleId: number; vehiclePlate: string; vehicleType: string;
+  departureTime: string; daysOfWeek: number; active: boolean };
+export type OffDay = { id: number; vehicleId: number | null; vehiclePlate: string | null; fromDate: string; toDate: string; reason: string | null };
+export type PlanDay = { date: string; driverOff: boolean; offReason: string | null; vehiclesOff: string[]; trips: Trip[]; requests: RideRequest[] };
+
+export type DriverRevenue = { driverId: number; bookings: number; passengers: number; noShows: number; gross: number; cash: number;
+  online: number; commission: number; driverNet: number; settlement: number };
+export type RevenueReport = { from: string; to: string; drivers: DriverRevenue[];
+  days: { date: string; bookings: number; passengers: number; gross: number; driverNet: number }[];
+  totalGross: number; totalCommission: number; totalDriverNet: number };
+
+export type Eta = { tripId: number; vehicleId: string; lat: number; lng: number; speedKmh: number; kmTraveled: number; lastSeen: string;
+  upcoming: { order: number; name: string; remainingKm: number; scheduledAt: string; eta: string; delayMinutes: number | null }[] };
 export type VehicleLocation = { tripId: number; vehicleId: string; lat: number; lng: number; speedKmh: number; heading: number; occurredAt: string };
 
-// ---- Quan tri (nha xe / admin) ----
-export type Operator = { id: number; name: string; hotline: string; commissionRate: number };
-export type RouteStopView = { order: number; stopId: number; name: string; province: string; minutesFromStart: number; kmFromStart: number };
-export type RouteView = { id: number; operatorId: number; code: string; name: string; pricePerKm: number; stops: RouteStopView[] };
-export type BusView = { id: number; operatorId: number; plate: string; type: string; seatCount: number };
-export type ScheduleView = { id: number; routeId: number; routeName: string; busId: number; busPlate: string; departureTime: string; active: boolean };
-export type TripAdminView = {
-  id: number; routeId: number; routeName: string; operatorId: number; busPlate: string; departureTime: string; seatCount: number; status: string;
-};
-export type OperatorRevenue = {
-  operatorId: number; tickets: number; ticketRevenue: number; serviceFees: number; commission: number;
-  operatorPayout: number; retainedFeesFromCancellations: number; platformRevenue: number;
-};
-export type RevenueReport = { from: string; to: string; operators: OperatorRevenue[]; totalPlatformRevenue: number; totalOperatorPayout: number };
-export type NewRouteStop = { stopId: number; minutesFromStart: number; kmFromStart: number };
-
-// ---- Tai xe ----
-export type Passenger = { bookingId: number; seatNos: number[]; fromStop: number; toStop: number; ticketCode: string; boardedAt: string | null };
+export type DocType = 'LICENSE_FRONT' | 'LICENSE_BACK';
+export type DriverDocument = { type: DocType; label: string; contentType: string; sizeBytes: number; uploadedAt: string; dataUrl: string | null };

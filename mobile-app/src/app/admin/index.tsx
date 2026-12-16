@@ -1,58 +1,65 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
-import { errMsg, Stat, useLoad } from '../../components/admin';
+import { Linking, RefreshControl, Text, View } from 'react-native';
+import { DriverLicensePhotos } from '../../components/LicensePhotos';
 import { C } from '../../components/theme';
-import { Button, Card, ErrorText, KV, Muted, Row, Screen, Title } from '../../components/ui';
+import { Avatar, Badge, Button, Card, Divider, Empty, ErrorText, Field, KV, Muted, Notice, Row, Screen, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
-import { isoDate, vnd } from '../../lib/format';
+import { useLoad } from '../../lib/data';
+import { dateTime, ddmmyyyy, initials } from '../../lib/format';
 
-/** Tong quan QUAN TRI: so lieu toan san, cac nha xe, cong cu van hanh. */
-export default function AdminHome() {
-  const today = isoDate(new Date());
-  const trips = useLoad(() => api.adminTrips(today));
-  const rev = useLoad(() => api.revenue(today.slice(0, 8) + '01', today));
-  const ops = useLoad(() => api.operators());
-  const [matching, setMatching] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+const ST: Record<string, [string, string]> = { PENDING: ['Chờ duyệt', C.warn], ACTIVE: ['Đang hoạt động', C.ok], LOCKED: ['Đã khóa', C.danger] };
 
-  const tickets = rev.data?.operators.reduce((n, o) => n + o.tickets, 0) ?? 0;
-  const byOp = (id: number) => rev.data?.operators.find((o) => o.operatorId === id);
-
-  const matchNow = async () => {
-    setMatching(true); setNote(null);
-    try { await api.matchNow(); setNote('Đã chạy ghép xe cho các yêu cầu đang chờ.'); } catch (e) { setNote(errMsg(e)); } finally { setMatching(false); }
+/** Duyet ho so tai xe: doi chieu GPLX (hang, so, han) voi loai xe dang ky, giay to xe con han. */
+export default function AdminDrivers() {
+  const [filter, setFilter] = useState<'PENDING' | 'ACTIVE' | 'LOCKED'>('PENDING');
+  const [note, setNote] = useState<Record<number, string>>({});
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'danger'; text: string } | null>(null);
+  const { data, error, loading, reload } = useLoad(() => api.admin.drivers(filter), [filter]);
+  const act = async (userId: number, status: 'ACTIVE' | 'LOCKED' | 'REJECTED', ok: string) => {
+    setMsg(null);
+    try { await api.admin.setUserStatus(userId, status, note[userId]); setMsg({ kind: 'ok', text: ok }); reload(); } catch (e) { setMsg({ kind: 'danger', text: (e as Error).message }); }
   };
-
   return (
-    <Screen>
-      <Row style={{ flexWrap: 'wrap', gap: 10, marginBottom: 16, alignItems: 'stretch' }}>
-        <Stat label="Nhà xe trên sàn" value={ops.loading ? '…' : String(ops.data?.length ?? 0)} />
-        <Stat label="Chuyến hôm nay (toàn sàn)" value={trips.loading ? '…' : String(trips.data?.filter((t) => t.status !== 'CANCELLED').length ?? 0)} />
-        <Stat label="Vé bán tháng này" value={rev.loading ? '…' : String(tickets)} />
-        <Stat label="Doanh thu nền tảng (tháng)" color={C.ok} value={rev.loading ? '…' : vnd(rev.data?.totalPlatformRevenue)} />
-      </Row>
-      <ErrorText error={ops.error ?? trips.error ?? rev.error} />
-
-      <Title>Các nhà xe</Title>
-      {ops.data?.map((o) => (
-        <Card key={o.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ fontWeight: '700', color: C.text }}>{o.name}</Text>
-            <Muted>#{o.id}</Muted>
+    <Screen refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}>
+      <Segmented value={filter} onChange={setFilter} color={C.admin} options={[
+        { value: 'PENDING', label: 'Chờ duyệt' }, { value: 'ACTIVE', label: 'Hoạt động' }, { value: 'LOCKED', label: 'Đã khóa' }]} />
+      <ErrorText error={error} />
+      {msg && <Notice kind={msg.kind} text={msg.text} />}
+      {data?.length === 0 && <Empty icon="id-card-outline" text={filter === 'PENDING' ? 'Không có hồ sơ nào chờ duyệt.' : 'Không có tài xế.'} />}
+      {data?.map((d) => (
+        <Card key={d.id}>
+          <Row style={{ gap: 12 }}>
+            <Avatar text={initials(d.fullName)} color={C.driver} size={46} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: C.text }}>{d.fullName}</Text>
+              <Muted>{d.phone} · đăng ký {dateTime(d.createdAt)}</Muted>
+            </View>
+            <Badge label={ST[d.status][0]} color={ST[d.status][1]} />
           </Row>
-          <KV k="Hotline" v={o.hotline ?? '-'} />
-          <KV k="Hoa hồng" v={`${Math.round(Number(o.commissionRate) * 100)}%`} />
-          <KV k="Vé tháng này" v={byOp(o.id)?.tickets ?? 0} />
-          <KV k="Nền tảng thu (tháng)" v={vnd(byOp(o.id)?.platformRevenue ?? 0)} bold />
+          <Divider />
+          <KV k="Hạng GPLX" v={d.licenseLabel} />
+          <KV k="Số GPLX" v={d.licenseNumber} />
+          <KV k="Hết hạn GPLX" v={ddmmyyyy(d.licenseExpiry)} color={new Date(d.licenseExpiry) < new Date() ? C.danger : undefined} />
+          <DriverLicensePhotos driverId={d.id} />
+          {d.vehicles.map((v) => (
+            <View key={v.id} style={{ backgroundColor: C.line, borderRadius: 10, padding: 10, marginTop: 8 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text style={{ fontWeight: '800', color: C.text }}>{v.plate}</Text>
+                <Muted>{v.typeLabel}</Muted>
+              </Row>
+              <Muted>{v.brandModel}{v.manufactureYear ? ` · ${v.manufactureYear}` : ''} · ĐK đến {ddmmyyyy(v.registrationExpiry)} · BH đến {ddmmyyyy(v.insuranceExpiry)}</Muted>
+              {v.issue ? <Text style={{ color: C.danger, fontSize: 12.5, marginTop: 4 }}>⚠ {v.issue}</Text> : <Text style={{ color: C.ok, fontSize: 12.5, marginTop: 4 }}>GPLX phù hợp loại xe</Text>}
+            </View>
+          ))}
+          <Field value={note[d.userId] ?? ''} onChangeText={(v) => setNote({ ...note, [d.userId]: v })} placeholder="Ghi chú cho tài xế (lý do từ chối / khóa)" style={{ marginTop: 8 }} />
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            {d.status !== 'ACTIVE' && <Button small kind="success" icon="checkmark" title="Duyệt hồ sơ" onPress={() => act(d.userId, 'ACTIVE', `Đã duyệt tài xế ${d.fullName}`)} />}
+            {d.status === 'PENDING' && <Button small kind="ghost" title="Từ chối" onPress={() => act(d.userId, 'REJECTED', `Đã từ chối hồ sơ ${d.fullName}`)} />}
+            {d.status === 'ACTIVE' && <Button small kind="danger" icon="lock-closed" title="Khóa" onPress={() => act(d.userId, 'LOCKED', `Đã khóa tài xế ${d.fullName}`)} />}
+            <Button small kind="secondary" icon="call" title="Gọi" onPress={() => Linking.openURL(`tel:${d.phone}`)} />
+          </Row>
         </Card>
       ))}
-
-      <Card>
-        <Title>Vận hành xe ghép</Title>
-        <Muted style={{ marginBottom: 10 }}>Hệ thống tự ghép xe mỗi 15 giây. Bấm để ghép ngay (dùng khi demo).</Muted>
-        {note && <Muted style={{ marginBottom: 8 }}>{note}</Muted>}
-        <Button title="⚡ Chạy ghép xe ngay" kind="secondary" loading={matching} onPress={matchNow} />
-      </Card>
     </Screen>
   );
 }
